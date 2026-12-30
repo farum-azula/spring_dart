@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Changed:** A2UI 0.12 (a2ui_core ^0.12.0, a2ui_agent ^0.8.0, a2ui_flutter ^0.8.0) with it: a `null` in an expression (`${f(x: null)}`) reaches a function as `null`, where it was `''`, so a function of the application's own that compared with `''` compares with `null`; an event names the catalog of its component when it is not the surface's; a surface expands at most 10,000 components.
+
 ## 0.12.7
 
 - No changes of its own; released with the family version 0.12.7.

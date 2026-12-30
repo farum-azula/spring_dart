@@ -1,6 +1,7 @@
 ## Unreleased
 
 - **Fixed:** the description of an A2UI action names what its context takes (`whose context takes note (optional)`). The Express prompt shows the description alone, which spoke of "these properties" and listed none, so a model could only guess them, and a guessed one is refused. A description without a full stop gets one before the sentences the starter adds.
+- **Changed:** A2UI 0.12 (a2ui_core ^0.12.0, a2ui_agent ^0.8.0) with it: a `null` in an expression (`${f(x: null)}`) reaches a function as `null`, where it was `''`, so a function of the application's own that compared with `''` compares with `null`; an event names the catalog of its component when it is not the surface's; a surface expands at most 10,000 components.
 
 ## 0.12.7
 

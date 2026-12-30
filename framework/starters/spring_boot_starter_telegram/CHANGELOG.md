@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Changed:** A2UI 0.12 (a2ui_core ^0.12.0, a test dependency); the catalog of a Telegram message is unchanged.
+
 ## 0.12.7
 
 - No changes of its own; released with the family version 0.12.7.
