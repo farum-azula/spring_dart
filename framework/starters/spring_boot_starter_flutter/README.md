@@ -250,9 +250,29 @@ SpringApplicationWidget(
 | `home` | — | The first page. The widget builds the app widget around it from the configuration (next section) |
 | `child` | — | Your own app widget (`MaterialApp`, ...) instead. Give `home` or `child`, not both; with neither, the `SpringApp` runs on the application's router (`RouterConfig<Object>` bean, from `spring_boot_starter_flutter_navigation` or your own) |
 | `splash` | the active theme's `splash`, else an empty box | What is shown while the application starts |
-| `failure` | a plain screen with the error (a short note in release builds) | What is shown when the start fails |
+| `failure` | a plain screen with the error (in release builds a short note, and what the person can do about it when the error says so) | What is shown when the start fails |
 | `args` | none | Command-line arguments (`--name=value`), read as properties; for desktop apps started with some |
 | `rerunRunnersOnReload` | `false` | Whether `ApplicationRunner` and `CommandLineRunner` beans run again after a hot reload restarts the context |
+
+An exception tells the person at the screen of a release build what to do by
+implementing `MessageSourceResolvable`; the screen finds it behind the bean
+that failed too (`NestedException`). Its text comes from
+`messages.properties` under the exception's code, in the language of the
+device, else it is the default message. Everything else of an error stays in
+the log.
+
+```dart
+class LicenceExpired implements Exception, MessageSourceResolvable {
+  @override
+  List<String> get codes => const ['licence.expired'];
+
+  @override
+  List<Object?> get arguments => const [];
+
+  @override
+  String get defaultMessage => 'The licence has expired. Ask for a new one.';
+}
+```
 
 Besides starting the application, it:
 

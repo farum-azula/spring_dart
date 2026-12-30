@@ -1476,6 +1476,25 @@ spring:
   `spring.datasource.sqlite.busy-timeout`, then its start fails, saying the
   database is open in another tab. The browser offers the locks to
   `https://` pages and `localhost` only: elsewhere the start is refused.
+- **What the person sees.** The log has the report for you. A release build of
+  a Flutter application asks the person to close the other tab, or, when the
+  browser keeps no data for the site (a private window, blocked site data), to
+  allow it. The texts are the messages `sqlite.web.in-use` and
+  `sqlite.web.storage-refused`: put your own, or other languages, in
+  `messages.properties`. A page without Flutter reads them from the error:
+
+  ```dart
+  try {
+    await springApplication.runAsync();
+  } on Object catch (error) {
+    final message = NestedExceptionUtils.causeChain(error)
+        .whereType<MessageSourceResolvable>()
+        .firstOrNull
+        ?.defaultMessage;
+    document.querySelector('#status')?.textContent =
+        message ?? 'The application failed to start.';
+  }
+  ```
 - **Queries run on the page's thread.** There are no worker isolates: a long
   query stops the interface. `sqlite.isolate` and the SQLite URI
   parameters other than `mode` are ignored, with one warning when they are

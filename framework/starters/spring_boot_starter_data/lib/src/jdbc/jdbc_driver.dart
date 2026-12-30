@@ -303,7 +303,7 @@ final class JdbcUpdate {
 /// the statement.
 ///
 /// Spring (Java): `java.sql.SQLException`.
-final class SqlError implements Exception {
+final class SqlError implements Exception, NestedException {
   /// An error of the database, described by [message].
   const SqlError(
     this.message, {
@@ -338,6 +338,7 @@ final class SqlError implements Exception {
   final String? sql;
 
   /// The driver's exception.
+  @override
   final Object? cause;
 
   /// Whether the connection is gone (the pool must drop it).

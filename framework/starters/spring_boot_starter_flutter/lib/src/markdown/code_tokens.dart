@@ -185,44 +185,35 @@ final class CodeSyntax {
   /// and neighbors of one kind are one piece.
   List<CodeToken> tokens(String code) {
     final tokens = <CodeToken>[];
-    final plain = StringBuffer();
-    void add(String text, CodeTokenKind kind) {
-      if (tokens.isNotEmpty && tokens.last.kind == kind) {
-        tokens.last = (text: tokens.last.text + text, kind: kind);
-      } else {
-        tokens.add((text: text, kind: kind));
+    var start = 0;
+    var position = 0;
+    CodeTokenKind? kind;
+    while (position < code.length) {
+      final next = _pieceAt(code, position);
+      if (kind != null && next.kind != kind) {
+        tokens.add((text: code.substring(start, position), kind: kind));
+        start = position;
       }
+      kind = next.kind;
+      position = next.end;
     }
-
-    void flush() {
-      if (plain.isNotEmpty) {
-        add(plain.toString(), CodeTokenKind.plain);
-        plain.clear();
-      }
+    if (kind != null) {
+      tokens.add((text: code.substring(start), kind: kind));
     }
-
-    var i = 0;
-    while (i < code.length) {
-      CodeToken? token;
-      for (final rule in rules) {
-        final match = rule.pattern.matchAsPrefix(code, i);
-        if (match != null && match.end > i) {
-          final text = match[0]!;
-          token = (text: text, kind: rule.word ? _word(text) : rule.kind);
-          break;
-        }
-      }
-      if (token == null) {
-        plain.write(code[i]);
-        i++;
-        continue;
-      }
-      flush();
-      add(token.text, token.kind);
-      i += token.text.length;
-    }
-    flush();
     return tokens;
+  }
+
+  ({int end, CodeTokenKind kind}) _pieceAt(String code, int position) {
+    for (final rule in rules) {
+      final end = rule.pattern.matchAsPrefix(code, position)?.end ?? position;
+      if (end > position) {
+        return (
+          end: end,
+          kind: rule.word ? _word(code.substring(position, end)) : rule.kind,
+        );
+      }
+    }
+    return (end: position + 1, kind: CodeTokenKind.plain);
   }
 
   CodeTokenKind _word(String word) => keywords.contains(word)

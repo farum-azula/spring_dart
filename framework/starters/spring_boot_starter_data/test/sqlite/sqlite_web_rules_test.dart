@@ -14,6 +14,11 @@ import 'support.dart';
 
 final _wasm = Uint8List.fromList([0x00, 0x61, 0x73, 0x6d, 1, 0, 0, 0]);
 
+// What an error has to say to the person at the screen.
+String? _wordsOf(SqlError error) => NestedExceptionUtils.causeChain(
+  error,
+).whereType<MessageSourceResolvable>().firstOrNull?.defaultMessage;
+
 final class _Page implements WebPage {
   _Page({
     this.hasIndexedDb = true,
@@ -428,6 +433,7 @@ void main() {
         () => web.connect(settings('sqlite:a.db')),
       );
       expect(refused.message, contains('did not open its IndexedDB database'));
+      expect(_wordsOf(refused), contains('does not keep data for this site'));
       expect(page.held, isEmpty);
       binding
         ..openFailure = null
@@ -520,6 +526,7 @@ void main() {
       );
       expect(error.message, contains('SecurityError'));
       expect(error.cause, isA<DriverFailure>());
+      expect(_wordsOf(error), contains('does not keep data for this site'));
       page.lockFailure = null;
       await driver().connect(settings('sqlite:a.db'));
       expect(binding.loads, 2);
