@@ -18,6 +18,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _main = r'''
 import 'dart:convert';
@@ -73,11 +74,7 @@ Future<(Map<String, String>, String)> _build({
     'bin/main.dart': main,
     'lib/resources/application.properties': ?config,
   };
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   for (final MapEntry(:key, :value) in starter.entries) {
     readerWriter.testing.writeString(AssetId('starter', key), value);
   }
@@ -90,6 +87,7 @@ Future<(Map<String, String>, String)> _build({
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     packageConfig: starter.isEmpty
         ? null
@@ -301,11 +299,7 @@ class SettingsAudit {
     test(
       'a library without an auto-configuration, aop_defer: $defer',
       () async {
-        final readerWriter = TestReaderWriter(
-          rootPackage: 'pkg',
-          flattenOutput: true,
-        );
-        await readerWriter.testing.loadIsolateSources();
+        final readerWriter = await packageSources();
         final result = await testBuilder(
           SpringBuilder(generations: packageGenerations, deferProxies: defer),
           {
@@ -324,6 +318,7 @@ class Settings {
           },
           rootPackage: 'pkg',
           readerWriter: readerWriter,
+          resolvers: packageResolvers(),
           flattenOutput: true,
         );
         expect(result.errors, isEmpty);
@@ -422,11 +417,7 @@ class Guards {
       required bool aspect,
       bool unpublished = false,
     }) async {
-      final readerWriter = TestReaderWriter(
-        rootPackage: 'pkg',
-        flattenOutput: true,
-      );
-      await readerWriter.testing.loadIsolateSources();
+      final readerWriter = await packageSources();
       final result = await testBuilder(
         SpringBuilder(generations: packageGenerations),
         {
@@ -482,6 +473,7 @@ class SettingsAudit {
         },
         rootPackage: 'pkg',
         readerWriter: readerWriter,
+        resolvers: packageResolvers(),
         flattenOutput: true,
       );
       expect(result.errors, isEmpty);

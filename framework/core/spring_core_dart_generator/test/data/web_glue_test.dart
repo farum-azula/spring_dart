@@ -15,6 +15,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/real_sources.dart';
 
 const _template =
@@ -90,14 +91,11 @@ Future<String> _build(
   Map<String, Object> sources, {
   bool template = true,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
+  final readerWriter = await packageSources();
   // The isolate's sources include the real starters: their real template
   // is the one under test.
   await loadRealPubspecs(readerWriter);
-  final own = await loadRealSources(readerWriter, sources);
+  final own = replaceSources(readerWriter, sources);
   if (!template) {
     readerWriter.testing
       ..delete(AssetId.parse(_template))
@@ -108,6 +106,7 @@ Future<String> _build(
     own,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);
@@ -223,7 +222,7 @@ void main() {
     });
 
     test('the generated code compiles against the starters', () async {
-      final errors = await resolveSources<List<String>>(
+      final errors = await resolvePackageSources<List<String>>(
         {
           for (final MapEntry(:key, :value) in _sources().entries)
             key: value as String,
@@ -240,9 +239,7 @@ void main() {
                 if (diagnostic.severity == Severity.error) diagnostic.message,
           ];
         },
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(errors, isEmpty);
     });

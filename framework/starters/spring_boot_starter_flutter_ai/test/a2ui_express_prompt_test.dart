@@ -16,9 +16,21 @@ import 'support/library.dart';
 
 A2uiCatalog _shelves() => A2uiCatalog(
   [
-    A2uiComponent<Shelf>((shelf, ui) => const SizedBox()),
-    A2uiComponent<BookCard>((card, ui) => const SizedBox()),
-    A2uiComponent<BookEdition>((edition, ui) => const SizedBox()),
+    A2uiComponent<Shelf>(
+      (shelf, ui) =>
+          Column(children: [Text(shelf.label), ui.child(shelf.featured)]),
+    ),
+    A2uiComponent<BookCard>(
+      (card, ui) => Column(
+        children: [
+          Text('${card.title}, ${card.author}, ${card.year}'),
+          ...ui.children(card.editions),
+        ],
+      ),
+    ),
+    A2uiComponent<BookEdition>(
+      (edition, ui) => Text('${edition.format}: ${edition.available}'),
+    ),
   ],
   ObjectMapper(
     introspector: Introspector(introspections: $application.introspections),
@@ -109,5 +121,66 @@ void main() {
     expect(textsOf(conversation, A2uiEntryKind.error), isEmpty);
     final surface = surfacesOf(conversation).single;
     expect(surface.sendDataModel, isTrue);
+  });
+
+  testWidgets('Express: what the signatures leave open is taken: a binding '
+      'for every value, a template for a list of children, a component ID '
+      'for a child', (tester) async {
+    final catalog = _shelves();
+    final signatures = _signatures(
+      await _system(tester, catalog, window: 8192),
+    );
+    expect(signatures, contains('• BookCard(title, author, year, editions)'));
+    expect(
+      signatures,
+      contains('• BookEdition(format, available?, onReserve? (action))'),
+    );
+    expect(signatures, contains('• Shelf(label, featured (component ID))'));
+    expect(
+      signatures,
+      contains(
+        'The action ReserveEdition: an event of that name, whose context '
+        'takes note (optional).',
+      ),
+    );
+    final model = MockChatModel()
+      ..respondStream([
+        r"""
+The shelf.
+<a2ui>
+surface("shelf")
+$/label = "New"
+$/book = {title: "Dune", author: "Herbert", year: 1965}
+$/editions = [{format: "paperback", available: true}, {format: "e-book", available: false}]
+root = Shelf($/label, book)
+book = BookCard($/book/title, $/book/author, $/book/year, _template($/editions, edition))
+edition = BookEdition($format, $available, Event("ReserveEdition", {note: "Soon"}))
+</a2ui>
+""",
+      ]);
+    final conversation = A2uiConversation(
+      ChatClient.builder(model).build(),
+      catalog,
+      capabilities: const ModelCapabilities(contextWindow: 8192),
+    );
+    addTearDown(conversation.dispose);
+    await tester.runAsync(() => conversation.send('Show the shelf'));
+    await drain(tester, conversation);
+    expect(textsOf(conversation, A2uiEntryKind.error), isEmpty);
+    expect(model.prompts, hasLength(1));
+    await showSurface(tester, surfacesOf(conversation).single);
+    expect(tester.takeException(), isNull);
+    expect(
+      [
+        for (final text in tester.widgetList<Text>(find.byType(Text)))
+          text.data,
+      ],
+      [
+        'New',
+        'Dune, Herbert, 1965',
+        'paperback: true',
+        'e-book: false',
+      ],
+    );
   });
 }

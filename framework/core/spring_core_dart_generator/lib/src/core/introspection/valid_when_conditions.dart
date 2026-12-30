@@ -51,11 +51,16 @@ Future<void> compileValidWhenConditions(ModuleBuild build) async {
     return;
   }
   final beans = SpelExpressionCheck.of(build).beans;
+  final interfaces = {
+    for (final bean in build.module.beans)
+      if (bean.interfacesOutside case final types?)
+        for (final name in [bean.name, ...bean.aliases]) name: types,
+  };
   final others = (await SpelBeans.of(build)).forModule(build.module);
   for (final model in models) {
     for (final annotation in model.annotations.where(_isValidWhen)) {
       build.collectErrors(
-        () => _compile(model, annotation, beans, others),
+        () => _compile(model, annotation, beans, interfaces, others),
       );
     }
   }
@@ -70,6 +75,7 @@ void _compile(
   IntrospectionModel model,
   DartObject annotation,
   Map<String, InterfaceType> beans,
+  Map<String, List<InterfaceType>> interfaces,
   Map<String, SpelBean> others,
 ) {
   final reader = ConstantReader(annotation);
@@ -91,7 +97,13 @@ void _compile(
   final where = "@ValidWhen on $owner: the expression '$expression'";
   switch (compileSpel(
     expression,
-    _scope(type, beans, others, (value, type) => value),
+    _scope(
+      type,
+      beans,
+      interfaces,
+      others,
+      (value, type, {proxiedBean}) => value,
+    ),
   )) {
     case SpelInvalid(:final problems):
       throw InvalidGenerationSource(
@@ -112,8 +124,15 @@ void _compile(
         element: element,
       );
     case SpelCompiled():
-      model.annotationWriters[annotation] = (writer) =>
-          _written(writer, model, annotation, expression, beans, others);
+      model.annotationWriters[annotation] = (writer) => _written(
+        writer,
+        model,
+        annotation,
+        expression,
+        beans,
+        interfaces,
+        others,
+      );
   }
 }
 
@@ -125,6 +144,7 @@ Expression _written(
   DartObject annotation,
   String expression,
   Map<String, InterfaceType> beans,
+  Map<String, List<InterfaceType>> interfaces,
   Map<String, SpelBean> others,
 ) {
   final element = model.element;
@@ -133,8 +153,22 @@ Expression _written(
     _scope(
       model.type,
       beans,
+      interfaces,
       others,
-      (value, type) => value.asA(writer.anyType(type, element)),
+      (value, type, {proxiedBean}) {
+        final cast = writer.anyType(type, element);
+        return proxiedBean == null
+            ? value.asA(cast)
+            : refer('BeanNotOfRequiredTypeException', _springUrl)
+                  .property('cast')
+                  .call(
+                    [value, literalString(proxiedBean, raw: true)],
+                    {},
+                    [
+                      cast,
+                    ],
+                  );
+      },
     ),
   );
   if (result is! SpelCompiled) {
@@ -166,13 +200,21 @@ Expression _written(
 // What a condition of [type] sees: the object as `#this`, `#root` and the
 // root of bare names; the module's [beans] and the [others] as `@name`,
 // each read through `SpelInput.bean` (with its condition, for a bean of a
-// starter registered under one); a nullable operand of a comparison
-// through `ValidWhen.operand`, so the rule passes when it is null.
+// starter registered under one). A bean that is only [interfaces] outside
+// the container (its proxy) is read as the one that declares the member; for
+// a member of its class alone, the cast says so. A nullable operand of a
+// comparison through `ValidWhen.operand`, so the rule passes when it is null.
 SpelScope _scope(
   InterfaceType type,
   Map<String, InterfaceType> beans,
+  Map<String, List<InterfaceType>> interfaces,
   Map<String, SpelBean> others,
-  Expression Function(Expression value, DartType type) cast,
+  Expression Function(
+    Expression value,
+    DartType type, {
+    String? proxiedBean,
+  })
+  cast,
 ) {
   final core = type.element.library.typeProvider.objectType.element.library;
   final input = refer('input');
@@ -195,7 +237,17 @@ SpelScope _scope(
                 'condition': literalString(condition, raw: true),
             },
           );
-      return SpelBinding(known, cast(read, known));
+      final outside = beans.containsKey(name) ? interfaces[name] : null;
+      return outside == null
+          ? SpelBinding(known, cast(read, known))
+          : SpelBinding(
+              known,
+              cast(read, known, proxiedBean: name),
+              interfaces: [
+                for (final interface in outside)
+                  SpelBinding(interface, cast(read, interface)),
+              ],
+            );
     },
     beanNames: [...beans.keys, ...others.keys],
     memberPolicy: spelMemberPolicies(core),

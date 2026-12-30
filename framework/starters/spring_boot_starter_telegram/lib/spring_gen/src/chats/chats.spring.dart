@@ -42,8 +42,10 @@ class _$TelegramChatsConfigurationConfiguration
     final _$args = <Object?>[client, properties, resolvers];
     this._$arguments[r'telegramChatDirectory'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramChatDirectory')
-          as _i3.TelegramChatDirectory);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i3.TelegramChatDirectory>(
+        this._$beanFactory.getBeanByName(r'telegramChatDirectory'),
+        r'telegramChatDirectory',
+      );
     } finally {
       this._$arguments.remove(r'telegramChatDirectory');
     }

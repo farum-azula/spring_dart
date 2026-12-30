@@ -42,6 +42,49 @@ ${modifier}class Notes implements NotesApi {
 }
 ''';
 
+// `Orders`, of whose members its interface declares only `find`.
+String _orders({
+  String modifier = 'final ',
+  String onFind = '',
+  String onSave = '',
+  String onGetter = '',
+  String onSetter = '',
+}) =>
+    '''
+class Audited {
+  const Audited();
+}
+
+abstract interface class OrdersApi {
+  String find();
+}
+
+@Service()
+${modifier}class Orders implements OrdersApi {
+  @override
+  $onFind
+  String find() => 'found';
+
+  $onSave
+  void save(String id) {}
+
+  $onGetter
+  int get total => 0;
+
+  $onSetter
+  set limit(int value) {}
+}
+''';
+
+const _auditOfAnnotated = '''
+@Aspect()
+@Component()
+class Audit {
+  @Before('@annotation(Audited)')
+  void before() {}
+}
+''';
+
 const _whyTheAdviceIsLost =
     'but the advice would never run: the proxy of Notes is only its '
     'interfaces, none of them declares purge, and such a call goes to the '
@@ -360,6 +403,179 @@ class Audit {
         proxyMode: ProxyMode.all,
       );
     });
+  });
+
+  group("a pointcut's args(...)", () {
+    String numbered(String parameter) =>
+        '''
+@Aspect()
+@Component()
+class Audit {
+  @Before('args(value, ..)')
+  void before($parameter value) {}
+}
+''';
+
+    test('that no argument of the method can pass is no match', () async {
+      final output = await generateModule(
+        '${_notes()}${numbered('bool')}',
+        proxyMode: ProxyMode.all,
+      );
+      expect(output, hasCode("unproxied: const [MethodSignature.of(r'purge',"));
+    });
+
+    test('that an argument may pass is one', () async {
+      await expectBuildError(
+        '${_notes()}${numbered('Comparable<Object>')}',
+        'The advice @Before Audit.before matches Notes.purge, which is '
+            'called by its description',
+        proxyMode: ProxyMode.all,
+      );
+    });
+  });
+
+  group('advice on a class no proxy can be made of fails the build', () {
+    const noProxy =
+        'but the bean cannot have a proxy to run the advice: Notes cannot be '
+        'implemented by a generated class (it has private members, or is '
+        'final, base or sealed) and implements no interface. Add an '
+        'interface with the advised methods and inject the bean by it';
+
+    String notes({String onClass = '', String onPurge = ''}) =>
+        '''
+@Service()
+$onClass
+final class Notes {
+  void find() {}
+
+  $onPurge
+  void purge() {}
+}
+''';
+
+    test('for an annotation on a method', () async {
+      await expectBuildError(
+        notes(onPurge: '@Observed()'),
+        '@Observed advises Notes.purge, $noProxy',
+        proxyMode: ProxyMode.all,
+      );
+    });
+
+    test('once for an annotation on the class', () async {
+      final result = await buildPackage({
+        'lib/src/beans.dart': scanRoot,
+        'lib/src/service.dart': '$coreImport${notes(onClass: '@Observed()')}',
+      }, proxyMode: ProxyMode.all);
+      final errors = result.errors.join('\n');
+      expect(
+        errors,
+        contains('@Observed on Notes advises Notes.find, $noProxy'),
+      );
+      expect(errors, isNot(contains('Notes.purge')));
+    });
+
+    test('and not without advice', () async {
+      final output = await generateModule(notes(), proxyMode: ProxyMode.all);
+      expect(output, hasCode('BeanDefinition<Notes>('));
+    });
+  });
+
+  group('advice on a member only the class declares fails the build', () {
+    const lost =
+        'but the advice would never run: the proxy of Orders is only its '
+        'interfaces, and none of them declares';
+    const wayOut =
+        'Let the proxy be the class (declare Orders without final or sealed, '
+        'and build without aop_proxies: interfaces), declare';
+
+    test('for an annotation on a method nothing calls by a description, '
+        'the only advice of the bean', () async {
+      await expectBuildError(
+        _orders(onSave: '@Retryable()'),
+        '@Retryable advises Orders.save, $lost save. $wayOut save in an '
+        'interface of Orders, or move the advised work to a bean this one '
+        'calls.',
+        proxyMode: ProxyMode.all,
+      );
+    });
+
+    test('for an annotation on a getter and on a setter', () async {
+      final accessors = _orders(
+        onGetter: '@Observed()',
+        onSetter: '@Observed()',
+      );
+      final result = await buildPackage({
+        'lib/src/beans.dart': scanRoot,
+        'lib/src/service.dart': '$coreImport$accessors',
+      }, proxyMode: ProxyMode.all);
+      expect(
+        result.errors.join('\n'),
+        allOf(
+          contains('@Observed advises the getter Orders.total, $lost total.'),
+          contains('@Observed advises the setter Orders.limit, $lost limit.'),
+        ),
+      );
+    });
+
+    test('with aop_proxies: interfaces for a class of any kind', () async {
+      await expectBuildError(
+        _orders(modifier: '', onSave: '@Observed()'),
+        '@Observed advises Orders.save, $lost save.',
+        proxyMode: ProxyMode.interfaces,
+      );
+    });
+
+    test('for a pointcut that matches nothing the proxy has', () async {
+      await expectBuildError(
+        '${_orders(onSave: '@Audited()')}$_auditOfAnnotated',
+        'The advice @Before Audit.before matches Orders.save, $lost save.',
+        proxyMode: ProxyMode.all,
+      );
+    });
+
+    test(
+      'and not for a pointcut that matches a member of the proxy too: '
+      'the bean then has a proxy, and its class cannot be injected',
+      () async {
+        final output = await generateModule(
+          '${_orders(onFind: '@Audited()', onSave: '@Audited()')}'
+          '$_auditOfAnnotated',
+          proxyMode: ProxyMode.all,
+        );
+        expect(output, isNot(contains('unproxied')));
+      },
+    );
+
+    test('and not when the proxy is the class', () async {
+      final output = await generateModule(
+        _orders(modifier: '', onSave: '@Observed()'),
+        proxyMode: ProxyMode.all,
+      );
+      expect(output, isNot(contains('unproxied')));
+    });
+  });
+
+  test('advice on a member of a base class that only the class declares is '
+      'listed for the start', () async {
+    final output = await generateModule('''
+$_annotations
+abstract class Saving {
+  final _saved = <String>[];
+
+  @Observed()
+  void save(String id) => _saved.add(id);
+}
+
+@Service()
+final class Orders extends Saving implements NotesApi {
+  @override
+  void save(String id) => super.save(id);
+
+  @override
+  String find() => 'found';
+}
+''', proxyMode: ProxyMode.all);
+    expect(output, hasCode("unproxied: const [MethodSignature.of(r'save',"));
   });
 
   group('an annotation its advisor reads in its own way is left to the '

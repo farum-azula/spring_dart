@@ -1,3 +1,10 @@
+## Unreleased
+
+- **Breaking:** advice on a member no proxy of the bean has fails the build whatever the member is: any advice annotation (`@Transactional`, `@Retryable`, `@Observed`, ...) on a method, a getter or a setter of a `final` class that none of its interfaces declares, and a pointcut that matches only such members. Only methods called by their description and the method security annotations were checked; the rest was skipped without a word. A `final` class without an interface, which could only fail the start, fails the build as well. The error says what to change.
+- **Fixed:** a `@ValidWhen` rule that calls a bean which is only its interfaces outside the container, and a `@Bean` method of such a component, are generated through those interfaces. Both failed with a type error.
+- **Fixed:** a bean with `ScopedProxyMode.targetClass` keeps an advice proxy of its class in a build with `aop_proxies: interfaces`.
+- **Changed:** `AnnotationPlacement.advisesMethod` is `advisesMember` and takes an `ExecutableElement`, so accessors are asked for too.
+
 ## 0.12.7
 
 - No changes of its own; released with the family version 0.12.7.

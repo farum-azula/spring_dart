@@ -1604,7 +1604,11 @@ enum ProxyMemberKind {
   getter,
 
   /// A setter (including the implicit setter of a non-final field).
-  setter,
+  setter;
+
+  /// What a message writes before the name of such a member: nothing for a
+  /// method, `the getter ` for a getter.
+  String get article => this == method ? '' : 'the $name ';
 }
 
 /// A method, getter or setter that a generated proxy overrides, so advice
@@ -1823,11 +1827,11 @@ class ProxyModel {
   /// forwards the others to the target, a subclass proxy inherits them.
   Set<ProxyMember>? advisedMembers;
 
-  /// The methods of the target that are called by their description (the
-  /// bean's annotated methods and its event listener methods) and that the
-  /// proxy class has not: it implements only interfaces of the target (a
-  /// `final` or `sealed` class, or `aop_proxies: interfaces`), and none of
-  /// them declares the method.
+  /// The members of the target that are called by their description (the
+  /// bean's annotated methods and its event listener methods), or that an
+  /// advice annotation stands on, and that the proxy class has not: it
+  /// implements only interfaces of the target (a `final` or `sealed` class,
+  /// or `aop_proxies: interfaces`), and none of them declares the member.
   ///
   /// Such a call goes to the bean itself, so advice on one of them would
   /// never run: an advice annotation, or a pointcut the build knows, fails
@@ -1847,12 +1851,18 @@ class ProxyModel {
   /// ```
   List<ProxyMember> unproxied = const [];
 
+  /// The other public members of the target that the proxy class has not:
+  /// nothing calls them by a description, and no advice annotation stands
+  /// on them. A pointcut that matches one of them and nothing the proxy has
+  /// fails the build: its advice would never run. Known to the build only.
+  List<ProxyMember> undeclared = const [];
+
   /// What to change for the proxy to be the target class, for the errors
   /// about [unproxied] (`Let the proxy be the class (declare Notes without
   /// final or sealed, and build without aop_proxies: interfaces)`): it
   /// follows from what keeps the proxy to the interfaces, which is not the
   /// same for a `final` class and for what a `@Bean` method returns. Empty
-  /// while [unproxied] is.
+  /// while [unproxied] and [undeclared] are.
   String classProxyWay = '';
 
   /// The members that run through the advice, in the order of their
@@ -2288,6 +2298,25 @@ class BeanModel {
   /// scope on every call. It lets a singleton hold a request- or
   /// session-scoped bean.
   final ProxyModel? scopedProxy;
+
+  /// The interfaces the bean is outside the container, where it may not be
+  /// its class: behind the scoped proxy of `ScopedProxyMode.interfaces`, or
+  /// an AOP proxy that implements only them. `null` when what the container
+  /// hands out is always an instance of the class.
+  List<InterfaceType>? get interfacesOutside => switch ((scopedProxy, proxy)) {
+    (ProxyModel(throughInterfaces: true, :final interfaces), _) => interfaces,
+    (
+      _,
+      ProxyModel(
+        subclass: null,
+        unavailableReason: null,
+        :final interfaces,
+      ),
+    )
+        when !interfaces.contains(type) =>
+      interfaces,
+    _ => null,
+  };
 
   /// The function or record type of a `@Bean` method returning one; [type]
   /// is then `Function` or `Record`.

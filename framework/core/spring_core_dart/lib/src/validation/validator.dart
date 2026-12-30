@@ -12,8 +12,9 @@ import 'package:spring_core_dart/src/validation/errors.dart';
 /// their text can come from `messages.properties`.
 ///
 /// When it is a bean, keep in mind that the web starter checks `@Valid()`
-/// arguments with the one `Validator` bean: with a second one and neither
-/// `@Primary`, those arguments are not checked at all.
+/// arguments with one `Validator` bean: with several and none of them
+/// `@Primary()` it is the `BeanValidator`, so a plain validator checks them
+/// only as the `@Primary()` one.
 ///
 /// [supports] receives the object itself rather than its class, since Dart
 /// cannot test a `Type` for subtypes.

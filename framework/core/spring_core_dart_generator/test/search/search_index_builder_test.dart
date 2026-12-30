@@ -13,6 +13,7 @@ import 'package:spring_core_dart_generator/src/search/search_index_builder.dart'
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _main = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -80,13 +81,13 @@ Future<List<String>> _build(
   SearchIndexRunner runner = _runner,
 }) async {
   final logs = <String>[];
-  final readerWriter = TestReaderWriter(rootPackage: 'pkg');
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources(flattenOutput: false);
   await testBuilder(
     SearchIndexBuilder(output: output, runner: runner),
     sources,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     onLog: (record) => logs.add(record.message),
   );
   return logs;
@@ -162,16 +163,13 @@ void main() {
   });
 
   test('the main builder does not embed the files', () async {
-    final readerWriter = TestReaderWriter(
-      rootPackage: 'pkg',
-      flattenOutput: true,
-    );
-    await readerWriter.testing.loadIsolateSources();
+    final readerWriter = await packageSources();
     final result = await testBuilder(
       SpringBuilder(generations: packageGenerations),
       {..._sources(), 'pkg|$_en': '{"format": 1}'},
       rootPackage: 'pkg',
       readerWriter: readerWriter,
+      resolvers: packageResolvers(),
       flattenOutput: true,
     );
     final module = moduleText(

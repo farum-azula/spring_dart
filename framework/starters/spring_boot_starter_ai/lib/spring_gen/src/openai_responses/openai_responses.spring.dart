@@ -61,8 +61,11 @@ class _$OpenAiResponsesConfigurationConfiguration
       this._$arguments[r'openAiResponsesChatModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'openAiResponsesChatModel')
-          as _i3.OpenAiResponsesChatModel);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i3.OpenAiResponsesChatModel>(
+        this._$beanFactory.getBeanByName(r'openAiResponsesChatModel'),
+        r'openAiResponsesChatModel',
+      );
     } finally {
       this._$arguments.remove(r'openAiResponsesChatModel');
     }

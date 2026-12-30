@@ -24,6 +24,7 @@ import 'package:spring_core_dart/src/context/event/application_event_multicaster
 import 'package:spring_core_dart/src/context/event/application_listener.dart';
 import 'package:spring_core_dart/src/context/event/context_events.dart';
 import 'package:spring_core_dart/src/context/event/event_listener_method.dart';
+import 'package:spring_core_dart/src/context/event/listener_call.dart';
 import 'package:spring_core_dart/src/context/lifecycle.dart';
 import 'package:spring_core_dart/src/context/message/abstract_message_source.dart';
 import 'package:spring_core_dart/src/context/message/message_source.dart';
@@ -2520,7 +2521,7 @@ final class _LazyListenerBean implements GenericApplicationListener, Ordered {
   }
 
   @override
-  void onApplicationEvent(Object event) => _bean.onApplicationEvent(event);
+  void onApplicationEvent(Object event) => callListener(_bean, event);
 
   @override
   String toString() => '_LazyListenerBean($_beanName)';

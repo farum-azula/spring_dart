@@ -218,8 +218,10 @@ class _$OllamaConfigurationConfiguration extends _i7.OllamaConfiguration {
       this._$arguments[r'ollamaChatModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'ollamaChatModel')
-          as _i14.OllamaChatModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i14.OllamaChatModel>(
+        this._$beanFactory.getBeanByName(r'ollamaChatModel'),
+        r'ollamaChatModel',
+      );
     } finally {
       this._$arguments.remove(r'ollamaChatModel');
     }

@@ -295,7 +295,14 @@ From it, in `application*.yml`, `.properties` and YAML under
   the candidates and their profiles, an error when there is none, a warning
   when several can be injected and none is `@Primary` (the message says
   which profiles were considered); `@Profile('x')` with a profile that no
-  `application-x` file or metadata knows is a warning.
+  `application-x` file or metadata knows is a warning;
+- **advice that would never run** is an error where its annotation stands
+  (`@Transactional`, `@Retryable`, an annotation an aspect of the package
+  names in `@annotation(...)`): on a member of a `final` class that none of
+  its interfaces declares, on a `final` class without an interface, on a
+  static or a private member, and in a `@Configuration` or an `@Aspect`
+  class. A class with a supertype from another package is left to the
+  build, which checks the rest.
 
 A package without a metadata file shows one information line at the top of
 its files: "run build_runner to get Spring metadata". Until then the editor

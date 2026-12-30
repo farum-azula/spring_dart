@@ -19,6 +19,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/spring_builder.dart' show hasCode, normalize;
 
 const _stubs = {
@@ -339,11 +340,7 @@ ${navigation ? '  spring_boot_starter_flutter_navigation: any\n' : ''}${web ? ' 
 final _application = AssetId('pkg', 'lib/spring_gen/main.spring.dart');
 
 Future<TestBuilderResult> _build(Map<String, String> files) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -352,6 +349,7 @@ Future<TestBuilderResult> _build(Map<String, String> files) async {
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(await _packageConfig()),
     packageConfig: await _packageConfig(),
     flattenOutput: true,
   );
@@ -369,7 +367,7 @@ Future<String> _generate(Map<String, String> files) async {
     for (final path in files.keys)
       if (path.startsWith('lib/src/')) AssetId('pkg', path),
   ];
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {
       for (final MapEntry(:key, :value) in files.entries) 'pkg|$key': value,
       ...moduleSources(output),
@@ -384,10 +382,8 @@ Future<String> _generate(Map<String, String> files) async {
             if (diagnostic.severity == Severity.error)
               '${id.path}: ${diagnostic.message}',
     ],
-    rootPackage: 'pkg',
     resolverFor: 'pkg|${_application.path}',
     packageConfig: await _packageConfig(),
-    readAllSourcesFromFilesystem: true,
   );
   expect(errors, isEmpty, reason: output);
   return normalize(output);

@@ -16,6 +16,8 @@ import 'package:spring_core_dart_generator/src/core/builder/spring_builder.dart'
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
+
 const _header = "import 'package:spring_core_dart/spring_core_dart.dart';\n";
 
 /// Builds the application of [library] (`package:pkg/app.dart`) and [main]
@@ -27,16 +29,13 @@ Future<Object?> _run(
   ProxyMode proxyMode = ProxyMode.all,
 }) async {
   final sources = {'lib/app.dart': '$_header$library', 'bin/main.dart': main};
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations, proxyMode: proxyMode),
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);

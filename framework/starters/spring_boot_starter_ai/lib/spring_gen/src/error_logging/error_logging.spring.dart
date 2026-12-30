@@ -26,8 +26,12 @@ class _$ErrorLoggingConfigurationConfiguration
 
   @override
   _i3.ErrorLoggingObservationHandler errorLoggingObservationHandler() =>
-      (this._$beanFactory.getBeanByName(r'errorLoggingObservationHandler')
-          as _i3.ErrorLoggingObservationHandler);
+      _i2.BeanNotOfRequiredTypeException.cast<
+        _i3.ErrorLoggingObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(r'errorLoggingObservationHandler'),
+        r'errorLoggingObservationHandler',
+      );
 
   _i3.ErrorLoggingObservationHandler _$errorLoggingObservationHandler(
     _i2.DependencyResolver r,

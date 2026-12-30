@@ -1,3 +1,4 @@
+import 'package:dart_spring_language_server/src/diagnostics/checks/advice_check.dart';
 import 'package:dart_spring_language_server/src/diagnostics/checks/container_check.dart';
 import 'package:dart_spring_language_server/src/diagnostics/checks/injection_check.dart';
 import 'package:dart_spring_language_server/src/diagnostics/checks/interpolated_placeholder_check.dart';
@@ -14,6 +15,7 @@ List<ProblemCheck> problemChecks(ProjectModel model) => [
   StringRoleCheck(model.roles),
   QueryCheck(model.query, model.derived, model.postgrest),
   InjectionCheck(model),
+  AdviceCheck(model),
   ContainerCheck(model.locations),
 ];
 
@@ -31,6 +33,8 @@ List<ProblemCheck> problemChecks(ProjectModel model) => [
 ///   schema of the migrations);
 /// - an injection point without a bean, or with several and none
 ///   `@Primary`;
+/// - advice that would never run (`@Transactional` on a member no proxy of
+///   the bean has);
 /// - a test's containers used the wrong way.
 final class DartProblems {
   /// The checks over [model].

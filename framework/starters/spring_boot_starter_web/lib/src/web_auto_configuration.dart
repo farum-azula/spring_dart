@@ -213,7 +213,9 @@ final webMvcAutoConfiguration = <BeanDefinition<Object>>[
         interceptors: interceptors.registrations,
         corsSource: cors.isEmpty ? null : cors.toSource(),
         corsConfigurationSource: _corsConfigurationSource(r),
-        validator: r.provider<Validator>().getIfUnique(),
+        validator:
+            r.provider<Validator>().getIfUnique() ??
+            r.provider<BeanValidator>().getIfUnique(),
         exceptionResolvers:
             r.optionalDependencyList<HandlerExceptionResolver>() ??
             const <HandlerExceptionResolver>[],

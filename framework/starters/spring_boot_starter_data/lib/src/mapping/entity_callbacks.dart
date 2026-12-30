@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:spring_boot_dart/spring_boot_dart.dart'
     show
+        AopUtils,
         BeanFactory,
         ClassType,
         ConfigurableListableBeanFactory,
@@ -255,13 +256,18 @@ final class EntityCallbacks {
     if (callback case final _TypedCallback typed) {
       return typed.entityType;
     }
+    // The class the build read: a proxy of its interfaces only is not one.
+    final target = switch (AopUtils.getTarget(callback)) {
+      final EntityCallback<Object> behindProxy => behindProxy,
+      _ => callback,
+    };
     for (final module in types) {
-      if (module.entityTypeOf(callback) case final type?) {
+      if (module.entityTypeOf(target) case final type?) {
         return type;
       }
     }
     throw InvalidDataAccessApiUsageException(
-      'The entity callback ${callback.runtimeType} has no known entity '
+      'The entity callback ${target.runtimeType} has no known entity '
       'type: Dart cannot read the type argument of a class at run time, '
       'and the build writes it for the public, non-generic classes of the '
       'libraries it reads only. Declare the class in such a library (a '

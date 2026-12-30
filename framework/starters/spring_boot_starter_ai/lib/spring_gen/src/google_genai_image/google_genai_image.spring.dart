@@ -194,8 +194,11 @@ class _$GoogleGenAiImageConfigurationConfiguration
       this._$arguments[r'googleGenAiImageModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'googleGenAiImageModel')
-          as _i13.GoogleGenAiImageModel);
+      return _i1
+          .BeanNotOfRequiredTypeException.cast<_i13.GoogleGenAiImageModel>(
+        this._$beanFactory.getBeanByName(r'googleGenAiImageModel'),
+        r'googleGenAiImageModel',
+      );
     } finally {
       this._$arguments.remove(r'googleGenAiImageModel');
     }

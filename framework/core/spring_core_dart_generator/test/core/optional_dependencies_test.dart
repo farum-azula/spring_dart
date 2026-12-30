@@ -22,6 +22,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/real_sources.dart';
 import '../support/spring_metadata.dart';
 
@@ -158,14 +159,10 @@ Future<TestBuilderResult> _build(
         packageUriRoot: Uri.parse('file:///$name/lib/'),
       ),
   ]);
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
+  final readerWriter = await packageSources();
   if (real) {
     await loadRealPubspecs(readerWriter);
   }
-  await readerWriter.testing.loadIsolateSources();
   // The dependencies' files, readable (their pubspec.yaml too) but not
   // built.
   for (final MapEntry(key: package, value: files) in _packages.entries) {
@@ -182,6 +179,7 @@ Future<TestBuilderResult> _build(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
   );

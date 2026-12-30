@@ -100,7 +100,7 @@ extension _LookupEmitter on ModuleEmitter {
       // A bean that may be null: its NullBean is returned as null.
       body = nullable
           ? _spring('NullBean').property('orNull').call([bean], {}, [nonNull])
-          : bean.asA(nonNull);
+          : _containerBean(bean, name, returnType, element);
     } else {
       body = factory.property(nullable ? 'findBean' : 'getBean').call([], {}, [
         nonNull,

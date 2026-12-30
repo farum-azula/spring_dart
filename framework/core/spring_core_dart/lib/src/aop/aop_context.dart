@@ -61,6 +61,7 @@ abstract final class AopContext {
           'by advice are proxied).',
         ));
     _throughProxy = proxy;
+    _throughMember = null;
     return proxy;
   }
 }
@@ -69,17 +70,48 @@ abstract final class AopContext {
 // proxy advises it although its body is running.
 Object? _throughProxy;
 
-/// Whether the call on [proxy] that starts now was made through
-/// [AopContext.currentProxy]; it consumes the mark, so each
-/// `currentProxy()` advises one call.
+// The member of [_throughProxy] that call is of; `null` when any is.
+String? _throughMember;
+
+/// Whether the call of [member] on [proxy] that starts now was made through
+/// [AopContext.currentProxy], or by the member's description
+/// ([enterDescribedCall]); it consumes the mark, so each `currentProxy()`
+/// advises one call.
 ///
 /// Used by `ProxyInvoker`; not exported.
-bool takeCallThroughProxy(Object proxy) {
-  if (identical(_throughProxy, proxy)) {
+bool takeCallThroughProxy(Object proxy, String member) {
+  if (identical(_throughProxy, proxy) &&
+      (_throughMember == null || _throughMember == member)) {
     _throughProxy = null;
     return true;
   }
   return false;
+}
+
+/// Marks the call of [member] on [bean] that follows as made by the
+/// member's description (an event listener, a scheduled task, a handler),
+/// not through `this`: when [bean] is a subclass proxy whose own code is
+/// running, that call is advised, as in Spring, which calls the bean of the
+/// container, its proxy. Returns whether it marked one; the caller then
+/// ends it with [leaveDescribedCall].
+///
+/// Used by `IntrospectedMethod`, `EventListenerMethod` and the adapter of
+/// an `ApplicationListener`; not exported.
+bool enterDescribedCall(Object bean, String? member) {
+  if (!isInProxyBody(bean)) {
+    return false;
+  }
+  _throughProxy = bean;
+  _throughMember = member;
+  return true;
+}
+
+/// Ends what [enterDescribedCall] began: a member that is not advised left
+/// the mark, which no later call may take.
+void leaveDescribedCall(Object bean) {
+  if (identical(_throughProxy, bean)) {
+    _throughProxy = null;
+  }
 }
 
 /// Marks the next call on [bean] as made through a reference to its proxy
@@ -91,6 +123,7 @@ bool takeCallThroughProxy(Object proxy) {
 void callThroughProxyReference(Object bean) {
   if (isInProxyBody(bean)) {
     _throughProxy = bean;
+    _throughMember = null;
   }
 }
 

@@ -12,6 +12,8 @@ import 'package:spring_core_dart_generator/src/core/metadata/spring_metadata_bui
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import 'package_sources.dart';
+
 /// The imports a source of the metadata tests starts with.
 const metadataHeader = '''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -36,11 +38,7 @@ Future<MetadataRun> runMetadataBuilder(
   Map<String, Map<String, String>> dependencies = const {},
 }) async {
   final logs = <String>[];
-  final readerWriter = TestReaderWriter(
-    rootPackage: package,
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources(rootPackage: package);
   for (final MapEntry(key: name, value: files) in dependencies.entries) {
     for (final MapEntry(key: path, value: text) in files.entries) {
       readerWriter.testing.writeString(AssetId(name, path), text);
@@ -54,6 +52,7 @@ Future<MetadataRun> runMetadataBuilder(
     {for (final e in sources.entries) '$package|${e.key}': e.value},
     rootPackage: package,
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: (r) => logs.add('${r.level.name}: ${r.message}'),
     packageConfig: dependencies.isEmpty

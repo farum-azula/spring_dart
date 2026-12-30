@@ -1,3 +1,9 @@
+## Unreleased
+
+- **Security:** `@Valid()` arguments are checked when the application has several `Validator` beans and none of them is `@Primary()`: by the `BeanValidator`. They passed unchecked, without a word.
+- **Breaking:** an application with a `@Valid()` argument and no validator at all does not start, and the report names the argument. A value the validator has no rules for is an error, not a pass.
+- **Added:** the elements of a `@Valid()` list and the values of a map are checked, and the error names the element (`books[1]`).
+
 ## 0.12.7
 
 - No changes of its own; released with the family version 0.12.7.

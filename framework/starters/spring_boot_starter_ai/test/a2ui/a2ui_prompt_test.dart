@@ -75,6 +75,20 @@ void main() {
     expect(signatures, isNot(contains('(static)')));
   });
 
+  test(
+    'Express: an action comes with its name and what its context takes',
+    () async {
+      final catalog = await startWeather();
+      expect(
+        _signatures(await _system(catalog, window: 8192), catalog.id),
+        contains(
+          'onDetails: What a tap on the day does. The action DayDetails: an '
+          'event of that name, whose context takes note (optional).',
+        ),
+      );
+    },
+  );
+
   test('Express: a surface written with sendDataModel=true is created with '
       'it, and its data model comes back with the next turn', () async {
     final catalog = await startWeather();

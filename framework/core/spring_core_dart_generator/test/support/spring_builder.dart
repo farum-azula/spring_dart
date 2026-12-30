@@ -11,6 +11,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import 'module_files.dart';
+import 'package_sources.dart';
 
 export 'module_files.dart';
 
@@ -32,11 +33,7 @@ Future<TestBuilderResult> buildPackage(
   ProxyMode proxyMode = ProxyMode.none,
   bool prune = true,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(
       generations: packageGenerations,
@@ -46,6 +43,7 @@ Future<TestBuilderResult> buildPackage(
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }
@@ -141,7 +139,7 @@ Future<List<String>> compileErrors(
   final result = await buildPackage(sources, proxyMode: proxyMode);
   expect(result.errors, isEmpty);
   final generated = moduleFiles(result);
-  return await resolveSources<List<String>>(
+  return await resolvePackageSources<List<String>>(
     {
       for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value,
       for (final file in generated)
@@ -158,8 +156,6 @@ Future<List<String>> compileErrors(
             if (diagnostic.severity == Severity.error) diagnostic.message,
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-    readAllSourcesFromFilesystem: true,
   );
 }

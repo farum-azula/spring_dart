@@ -9,6 +9,7 @@ import 'package:spring_core_dart_generator/src/test/test_builder.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _app = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -79,7 +80,7 @@ void runApplication(List<String> args) {}
 /// `spring_boot_starter_test` and a stub of the application's generated
 /// file.
 Future<List<String>> _compileErrors(Map<String, String> files) =>
-    resolveSources<List<String>>(
+    resolvePackageSources<List<String>>(
       {
         'pkg|bin/spring_gen/app.spring.dart': _appSpring,
         for (final MapEntry(:key, :value) in files.entries) 'pkg|$key': value,
@@ -102,9 +103,7 @@ Future<List<String>> _compileErrors(Map<String, String> files) =>
         }
         return messages;
       },
-      rootPackage: 'pkg',
       resolverFor: 'pkg|test/spring_gen/shop.test.spring.dart',
-      readAllSourcesFromFilesystem: true,
     );
 
 // One line, without the formatter's line breaks and trailing commas.

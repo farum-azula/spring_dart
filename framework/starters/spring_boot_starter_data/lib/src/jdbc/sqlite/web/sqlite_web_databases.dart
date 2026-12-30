@@ -117,7 +117,7 @@ final class SqliteWebDatabases {
       return await page.lock(name, timeout);
     } on Object catch (error) {
       throw _error(
-        DriverFailure(
+        SiteStorageFailure.refused(
           'The browser did not let this page lock its database "$name": '
           '$error',
           action:
@@ -138,7 +138,7 @@ final class SqliteWebDatabases {
       return await module.openFiles(name, locks);
     } on Object catch (error) {
       throw _error(
-        DriverFailure(
+        SiteStorageFailure.refused(
           'The browser did not open its IndexedDB database "$name": $error',
           action:
               'Check that the browser may store data for this site: a private '
@@ -181,7 +181,7 @@ final class SqliteWebDatabases {
 
   // SQLITE_BUSY, as SQLite answers for a file another process holds.
   static SqlError _inUse(String name, Duration timeout) => _error(
-    DriverFailure(
+    SiteStorageFailure.inUse(
       'The database "$name" is open in another tab or window of this site, '
       'which did not close it within ${timeout.inMilliseconds} ms. One at a '
       'time can have it: each would write its own copy over the other.',

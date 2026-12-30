@@ -43,8 +43,10 @@ class _$TelegramCommandsConfigurationConfiguration
       this._$arguments[r'telegramCommandMenu'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramCommandMenu')
-          as _i3.CommandMenuRegistrar);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i3.CommandMenuRegistrar>(
+        this._$beanFactory.getBeanByName(r'telegramCommandMenu'),
+        r'telegramCommandMenu',
+      );
     } finally {
       this._$arguments.remove(r'telegramCommandMenu');
     }

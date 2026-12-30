@@ -9,6 +9,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:spring_core_dart_generator/src/telegram/telegram_generation.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
 import '../support/spring_builder.dart';
 
 const _imports = '''
@@ -37,11 +38,7 @@ Future<({bool succeeded, String errors})> _build(
   String imports = _imports,
   bool telegram = false,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(
       generations: telegram ? packageGenerations : _withoutTelegram,
@@ -52,6 +49,7 @@ Future<({bool succeeded, String errors})> _build(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   return (succeeded: result.succeeded, errors: result.errors.join('\n'));

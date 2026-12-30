@@ -86,8 +86,11 @@ class _$TelegramMiniAppServerConfigurationConfiguration
     final _$args = <Object?>[authentication];
     this._$arguments[r'miniAppAuthenticationFilter'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'miniAppAuthenticationFilter')
-          as _i7.MiniAppAuthenticationFilter);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i7.MiniAppAuthenticationFilter>(
+        this._$beanFactory.getBeanByName(r'miniAppAuthenticationFilter'),
+        r'miniAppAuthenticationFilter',
+      );
     } finally {
       this._$arguments.remove(r'miniAppAuthenticationFilter');
     }
@@ -109,8 +112,10 @@ class _$TelegramMiniAppServerConfigurationConfiguration
 
   @override
   _i8.MiniAppArgumentResolver miniAppArgumentResolver() =>
-      (this._$beanFactory.getBeanByName(r'miniAppArgumentResolver')
-          as _i8.MiniAppArgumentResolver);
+      _i2.BeanNotOfRequiredTypeException.cast<_i8.MiniAppArgumentResolver>(
+        this._$beanFactory.getBeanByName(r'miniAppArgumentResolver'),
+        r'miniAppArgumentResolver',
+      );
 
   _i8.MiniAppArgumentResolver _$miniAppArgumentResolver(
     _i2.DependencyResolver r,
@@ -149,8 +154,11 @@ class _$TelegramMiniAppServerConfigurationConfiguration
     final _$args = <Object?>[handler, miniApp, properties];
     this._$arguments[r'miniAppMenuButton'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'miniAppMenuButton')
-          as _i10.MiniAppMenuButtonRegistrar);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i10.MiniAppMenuButtonRegistrar>(
+        this._$beanFactory.getBeanByName(r'miniAppMenuButton'),
+        r'miniAppMenuButton',
+      );
     } finally {
       this._$arguments.remove(r'miniAppMenuButton');
     }

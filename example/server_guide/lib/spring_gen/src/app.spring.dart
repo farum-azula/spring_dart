@@ -2973,6 +2973,13 @@ _i1.BeanModule get $appBeans => _i1.BeanModule(
             kind: _i1.MemberKind.getter,
             returnType: r'bool',
           ),
+          _i1.MethodSignature.of(
+            r'isOpen',
+            _$target34,
+            declaringTypes: [],
+            kind: _i1.MemberKind.setter,
+            returnType: r'bool',
+          ),
         ],
         reason: r'CoverStore cannot be implemented by a generated class (it has private members, or is final, base or sealed) and implements no interface. Add an interface with the advised methods and inject the bean by it, or make its members public.',
       ),

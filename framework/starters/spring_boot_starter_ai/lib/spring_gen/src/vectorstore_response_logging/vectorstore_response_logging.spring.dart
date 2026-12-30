@@ -27,9 +27,14 @@ class _$VectorStoreResponseLoggingConfigurationConfiguration
   @override
   _i3.VectorStoreQueryResponseObservationHandler
   vectorStoreQueryResponseObservationHandler() =>
-      (this._$beanFactory.getBeanByName(
+      _i2.BeanNotOfRequiredTypeException.cast<
+        _i3.VectorStoreQueryResponseObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(
+          r'vectorStoreQueryResponseObservationHandler',
+        ),
         r'vectorStoreQueryResponseObservationHandler',
-      ) as _i3.VectorStoreQueryResponseObservationHandler);
+      );
 
   _i3.VectorStoreQueryResponseObservationHandler
   _$vectorStoreQueryResponseObservationHandler(_i2.DependencyResolver r) =>

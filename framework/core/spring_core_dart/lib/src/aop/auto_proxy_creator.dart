@@ -141,11 +141,12 @@ class AspectAutoProxyCreator extends BeanPostProcessor implements Ordered {
   ///   members only) and an aspect or advisor bean of this context or an
   ///   ancestor is not one the build knew of (registered in code, by a
   ///   registrar or with `registerSingleton`);
-  /// - advice matches a method of a bean that is called by its description
-  ///   (a handler, an event listener, a scheduled task) and that the bean's
-  ///   proxy class does not have, being only the interfaces of the bean
-  ///   (`AopProxyFactory.unproxied`): the call goes to the bean itself, so
-  ///   the advice would never run.
+  /// - advice matches a member of a bean that the bean's proxy class does
+  ///   not have, being only the interfaces of the bean
+  ///   (`AopProxyFactory.unproxied`): one that is called by its description
+  ///   (a handler, an event listener, a scheduled task) or that an advice
+  ///   annotation stands on. The call goes to the bean itself, so the
+  ///   advice would never run.
   ///
   /// The context calls it before it creates the singletons (after it set
   /// the `conversionService`), so a lazy bean fails at startup too, not on
@@ -345,9 +346,8 @@ class AspectAutoProxyCreator extends BeanPostProcessor implements Ordered {
     }
   }
 
-  // Throws when an advisor matches a method of the bean [name] that is
-  // called by its description and that its proxy class has not
-  // (`AopProxyFactory.unproxied`).
+  // Throws when an advisor matches a member of the bean [name] that its
+  // proxy class has not (`AopProxyFactory.unproxied`).
   void _checkUnproxied(
     String name,
     BeanDefinition<Object> definition,
@@ -375,14 +375,14 @@ class AspectAutoProxyCreator extends BeanPostProcessor implements Ordered {
         final type = signature.targetType;
         throw AopConfigException(
           "Advice matches $type.${signature.name} of bean '$name' "
-          '($advisor), a method that is called by its description (a '
-          'handler, an event listener, a scheduled task), but it would '
-          'never run: the proxy of the bean is only its interfaces, none '
-          'of them declares the method, and such a call goes to the bean '
-          'itself. Let the proxy be the class (declare $type without final '
-          'or sealed, and build without aop_proxies: interfaces), move the '
-          'advised work to a bean this one calls, or keep the advice from '
-          'matching the method.',
+          '($advisor), but it would never run: the proxy of the bean is '
+          'only its interfaces, none of them declares ${signature.name}, '
+          'and a call of it, also one by its description (a handler, an '
+          'event listener, a scheduled task), goes to the bean itself. Let '
+          'the proxy be the class (declare $type without final or sealed, '
+          'and build without aop_proxies: interfaces), move the advised '
+          'work to a bean this one calls, or keep the advice from matching '
+          '${signature.name}.',
         );
       }
     }
@@ -395,8 +395,8 @@ class AspectAutoProxyCreator extends BeanPostProcessor implements Ordered {
   /// Only beans whose definition has a generated proxy factory are
   /// proxied; aspects, advisors and post-processors are skipped. Throws an
   /// `AopConfigException` when advice matches a bean that cannot be
-  /// proxied, or a method of it that is called by its description and that
-  /// its proxy class would not have (`AopProxyFactory.unproxied`).
+  /// proxied, or a member of it that its proxy class would not have
+  /// (`AopProxyFactory.unproxied`).
   @override
   Object postProcessAfterInitialization(Object bean, String beanName) {
     if (!beanFactory.containsBeanDefinition(beanName)) {
