@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Fixed:** the description of an A2UI action names what its context takes (`whose context takes note (optional)`). The Express prompt shows the description alone, which spoke of "these properties" and listed none, so a model could only guess them, and a guessed one is refused. A description without a full stop gets one before the sentences the starter adds.
+
 ## 0.12.7
 
 - No changes of its own; released with the family version 0.12.7.
