@@ -13,6 +13,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import 'module_files.dart';
+import 'package_sources.dart';
 
 const _main = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -55,11 +56,7 @@ Future<String> generateEntryPoint(String entry, {String? pubspec}) async {
       packageUriRoot: Uri.parse('file:///pkg/lib/'),
     ),
   ]);
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   // The packages' pubspec.yaml, as a real build reads them (the generator
   // follows the dependencies to find the auto-configurations).
   for (final package in isolateConfig.packages) {
@@ -85,6 +82,7 @@ Future<String> generateEntryPoint(String entry, {String? pubspec}) async {
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
   );

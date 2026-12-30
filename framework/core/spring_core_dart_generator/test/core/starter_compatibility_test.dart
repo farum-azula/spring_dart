@@ -14,6 +14,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _app = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -52,11 +53,7 @@ Future<TestBuilderResult> _build(
       packageUriRoot: Uri.parse('file:///neon_cache/lib/'),
     ),
   ]);
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -67,6 +64,7 @@ Future<TestBuilderResult> _build(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
     onLog: logs == null

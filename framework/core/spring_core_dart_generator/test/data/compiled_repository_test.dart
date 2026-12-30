@@ -23,6 +23,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:pkg/spring_gen/src/beans.spring.dart';
@@ -105,11 +106,7 @@ Future<TestBuilderResult> _build(
   Map<String, String> files = const {},
   PackageDirectories? packageDirectories,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(
       generations: packageGenerations,
@@ -123,6 +120,7 @@ Future<TestBuilderResult> _build(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }
@@ -885,7 +883,7 @@ Future<Page<Book>> findByTitle(String title, Pageable operations) =>
           'this.operations.query<List<Book>>(_byOperations, [operations])',
         ),
       );
-      final errors = await resolveSources<List<String>>(
+      final errors = await resolvePackageSources<List<String>>(
         {
           'pkg|lib/src/beans.dart': _scan,
           'pkg|lib/src/model.dart': '$_header$_entities$model',
@@ -902,9 +900,7 @@ Future<Page<Book>> findByTitle(String title, Pageable operations) =>
                 if (diagnostic.severity == Severity.error) diagnostic.message,
           ];
         },
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(errors, isEmpty);
     });
@@ -1185,7 +1181,7 @@ Future<List<Book>> findByTitleContaining(String part) =>
     });
 
     test('the generated code compiles against the starter', () async {
-      final errors = await resolveSources<List<String>>(
+      final errors = await resolvePackageSources<List<String>>(
         {
           'pkg|lib/src/beans.dart': _scan,
           'pkg|lib/src/model.dart': '$_header$_entities$model',
@@ -1202,9 +1198,7 @@ Future<List<Book>> findByTitleContaining(String part) =>
                 if (diagnostic.severity == Severity.error) diagnostic.message,
           ];
         },
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(errors, isEmpty);
     });
@@ -2260,7 +2254,7 @@ operations<Book, int>(
       }
       // The class a function's rows become is described, as a @Query's.
       expect(output, _has('EntityIntrospection<BookCard>('));
-      final errors = await resolveSources<List<String>>(
+      final errors = await resolvePackageSources<List<String>>(
         {
           'pkg|lib/src/beans.dart': _scan,
           'pkg|lib/src/model.dart': '$_header$_entities$model',
@@ -2277,9 +2271,7 @@ operations<Book, int>(
                 if (diagnostic.severity == Severity.error) diagnostic.message,
           ];
         },
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(errors, isEmpty);
     });

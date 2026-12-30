@@ -18,6 +18,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -86,11 +87,7 @@ Future<TestBuilderResult> _build(
   String entities = _entities,
   Map<String, Map<String, String>> packages = const {},
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   PackageConfig? packageConfig;
   if (packages.isNotEmpty) {
     final isolateConfig = await loadPackageConfigUri(
@@ -118,6 +115,7 @@ Future<TestBuilderResult> _build(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
   );
@@ -1141,7 +1139,7 @@ $compiled
   Future<List<Book>> others(Sort sort, Pageable page);
 ''')}';
       final raw = await _generate(repositories);
-      final errors = await resolveSources<List<String>>(
+      final errors = await resolvePackageSources<List<String>>(
         {
           'pkg|lib/src/beans.dart': _scan,
           'pkg|lib/src/model.dart': '$_header$_entities$repositories',
@@ -1158,9 +1156,7 @@ $compiled
                 if (diagnostic.severity == Severity.error) diagnostic.message,
           ];
         },
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(errors, isEmpty);
     });

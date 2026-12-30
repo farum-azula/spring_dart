@@ -9,6 +9,7 @@ import 'package:spring_core_dart_generator/src/ffi/ffi_exchange_model.dart';
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
 import '../support/spring_builder.dart';
 
 const _imports = '''
@@ -65,11 +66,7 @@ Future<TestBuilderResult> _application(
   String? config,
   Map<String, String> files = const {},
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -89,6 +86,7 @@ void main(List<String> args) => runApplication(args);
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }

@@ -6,6 +6,7 @@ import 'package:build_test/build_test.dart';
 import 'package:spring_core_dart_generator/src/core/builder/spring_builder.dart';
 import 'package:spring_core_dart_generator/src/packages.dart';
 
+import '../../support/package_sources.dart';
 import '../../support/spring_builder.dart';
 
 /// The classes the mappers of the tests map.
@@ -112,11 +113,7 @@ Future<MappingBuild> buildMappers(
   String mappers, {
   Map<String, String> extra = const {},
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final warnings = <String>[];
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
@@ -128,6 +125,7 @@ Future<MappingBuild> buildMappers(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: (record) {
       if (record.level.name == 'WARNING') {

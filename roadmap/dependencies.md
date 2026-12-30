@@ -114,4 +114,4 @@ What a package may re-export ([docs/packages.md](../docs/packages.md#which-packa
    the server's security starter does.
 4. **`tool/check_app_dependencies.dart --flutter`** writes an app per
    Flutter starter (flutter, navigation, flutter security); CI runs it in
-   the `flutter` job.
+   the `flutter-app-dependencies` job.

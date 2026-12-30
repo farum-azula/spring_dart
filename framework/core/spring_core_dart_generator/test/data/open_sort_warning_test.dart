@@ -7,6 +7,8 @@ import 'package:spring_core_dart_generator/src/core/builder/spring_builder.dart'
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
+
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
 import 'package:pkg/spring_gen/src/app.spring.dart';
@@ -33,8 +35,7 @@ class Employees extends Base {
 
 Future<List<String>> _warnings(String members) async {
   final logs = <LogRecord>[];
-  final readerWriter = TestReaderWriter(rootPackage: 'pkg');
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources(flattenOutput: false);
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -47,6 +48,7 @@ Future<List<String>> _warnings(String members) async {
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     onLog: logs.add,
   );
   expect(result.succeeded, isTrue, reason: '${result.errors}');

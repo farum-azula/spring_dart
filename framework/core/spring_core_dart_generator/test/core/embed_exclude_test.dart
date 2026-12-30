@@ -9,6 +9,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _main = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -34,11 +35,7 @@ Future<(TestBuilderResult, List<String>)> _build(
   String pubspec, {
   Map<String, String> resources = const {},
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final logs = <String>[];
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
@@ -60,6 +57,7 @@ spring:
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: (record) => logs.add(record.message),
   );

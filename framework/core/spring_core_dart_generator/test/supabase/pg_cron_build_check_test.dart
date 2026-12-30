@@ -23,6 +23,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:spring_core_dart_generator/src/supabase/pg_cron_schedules.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
 import '../support/placements.dart';
 import '../support/spring_builder.dart';
 
@@ -82,8 +83,7 @@ Future<({bool succeeded, String errors})> _buildWithKit(
     (await Isolate.packageConfig)!,
   );
   final root = example ? 'kit' : 'pkg';
-  final readerWriter = TestReaderWriter(rootPackage: root, flattenOutput: true);
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources(rootPackage: root);
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -147,6 +147,7 @@ final BeanModule otherAutoConfiguration = BeanModule('other', []);
     },
     rootPackage: root,
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     packageConfig: PackageConfig([
       ...isolateConfig.packages,
       Package(

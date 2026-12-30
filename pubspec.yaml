@@ -58,7 +58,9 @@ dev_dependencies:
   # package's directory, of the package's).
   sqlite3: ^3.8.0
   test: ^1.33.0
-  very_good_analysis: ^11.0.0
+  # One version: a new one brings new rules, which fail the analyzer on code
+  # nobody changed. Raised on purpose, with the changes its rules ask for.
+  very_good_analysis: 11.1.0
   yaml: ^3.1.0
 
 melos:

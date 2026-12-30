@@ -17,6 +17,8 @@ import 'package:spring_core_dart_generator/src/core/properties/dart_define_keys.
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
+
 const _main = r'''
 import 'dart:convert';
 
@@ -99,16 +101,13 @@ class Mailer {
 }
 ''',
   };
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);

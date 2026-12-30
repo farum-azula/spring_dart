@@ -28,11 +28,12 @@
 // mention the tag are loaded (not every suite of the repository just to find
 // none); with either filter a run without matching tests passes.
 //
-// The runs go in parallel (a pool sized by the CPU count), and slow test
-// suites are split into shards (`dart test --total-shards`), so the whole
-// thing takes about as long as its slowest shard. With `--job i/n` the runs
-// (both passes, every package, the shards) are dealt to n parts of about
-// the same weight, and only part i runs. Each run prints a line when it
+// The runs go in parallel (a pool sized by the CPU count). With `--job i/n`
+// the runs (both passes, every package) are dealt to n parts of about the
+// same weight, and only part i runs; the test files of the generator are
+// dealt to a run for each part. Whole files, not `dart test --total-shards`:
+// that loads every file in each shard, and what a file of builds in memory
+// costs is mostly its first build. Each run prints a line when it
 // starts and one when it ends, with a progress line every 30 s; the output
 // of a failed run is printed in full at the end. The runs of a package
 // whose tests load a native library (a dependency with a build hook,
@@ -41,18 +42,18 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package_dirs.dart';
 import 'version.dart' as version;
 
-// Packages whose tests take minutes (in-memory builds), split into shards.
+// Packages whose tests take minutes (in-memory builds): their files are dealt
+// to the `--job` parts.
 const _slow = {'spring_core_dart_generator'};
 
 /// How much heavier a test file of a [_slow] package weighs than another one
-/// when runs are dealt to `--job` parts: the generator's 20 files take about
-/// 1400 s of test time, the 170 files of the other packages about 60 s.
-const _slowWeight = 100;
+/// when runs are dealt to `--job` parts: about 27 s for a file of the
+/// generator, its first build above all, and 3 s for one of the others.
+const _slowWeight = 10;
 
 /// `dart test`'s exit code when no test ran (e.g. none has the tag).
 const _noTestsRan = 79;
@@ -119,8 +120,6 @@ Future<void> main(List<String> args) async {
   final alone = nativeAssetPackages(packages);
 
   final cpus = Platform.numberOfProcessors;
-  // Spread over the parts too: a slow package must not end up in one.
-  final shards = math.max(cpus >= 8 ? 4 : 2, options.jobs);
   final filters = [
     if (options.tags case final tags?) '--tags=$tags',
     if (options.excludeTags case final tags?) '--exclude-tags=$tags',
@@ -140,18 +139,17 @@ Future<void> main(List<String> args) async {
               package,
               files[package]!,
               fromRoot: pass == 'root',
-              shards: _slow.contains(package) ? shards : 1,
-              // The shards together take the processors, not each of them
-              // (a suite is an isolate with an analyzer of its own): more
-              // only makes the builds time out.
-              concurrency: _slow.contains(package)
-                  ? math.max(2, cpus ~/ shards)
-                  : null,
+              // Spread over the parts: a slow package must not end up in one.
+              parts: _slow.contains(package) ? options.jobs : 1,
+              // Beside the other runs of the pool; a file is an isolate with
+              // an analyzer of its own.
+              concurrency: _slow.contains(package) ? cpus ~/ 2 + 1 : null,
               filters: filters,
               alone: alone.contains(package),
             ),
   ];
-  final runs = _part(all, options.job, options.jobs)
+  final byTitle = [...all]..sort((a, b) => a.title.compareTo(b.title));
+  final runs = deal(byTitle, options.jobs, (run) => run.weight)[options.job]
     // Slow ones first, so they don't end up last in the queue.
     ..sort((a, b) => b.weight.compareTo(a.weight));
   if (options.jobs > 1) {
@@ -223,68 +221,86 @@ Future<void> main(List<String> args) async {
 }
 
 /// The runs of one [package]: its [files] (relative to the package),
-/// from its directory or [fromRoot], in [shards].
+/// from its directory or [fromRoot], dealt to [parts] runs.
 List<_Run> _runs(
   String package,
   List<String> files, {
   required bool fromRoot,
-  required int shards,
+  required int parts,
   required List<String> filters,
   bool alone = false,
   int? concurrency,
 }) {
   final where = fromRoot ? 'from the root' : 'in';
   final directory = packageDir(package);
-  final weight =
-      _testFiles(package, files).length *
-      (_slow.contains(package) ? _slowWeight : 1) /
-      shards;
+  final fileWeight = _slow.contains(package) ? _slowWeight : 1;
+  final dealt = parts == 1
+      ? [files]
+      : deal(
+          [
+            for (final path in _testFiles(package, files))
+              path.substring(directory.length + 1).replaceAll(r'\', '/'),
+          ]..sort(),
+          parts,
+          (file) => _fileWeight('$directory/$file'),
+        );
   return [
-    for (var shard = 0; shard < shards; shard++)
-      _Run(
-        shards == 1
-            ? '$where $package'
-            : '$where $package (shard ${shard + 1}/$shards)',
-        fromRoot ? '.' : directory,
-        [
-          for (final file in files)
-            if (fromRoot) '$directory/$file' else file,
-          if (shards > 1) ...['--total-shards=$shards', '--shard-index=$shard'],
-          if (concurrency != null) '--concurrency=$concurrency',
-          ...filters,
-        ],
-        failure: fromRoot
-            ? '$package (from the workspace root)'
-            : '$package (from its directory)',
-        weight: weight,
-        // A shard or a tag filter may leave nothing to run.
-        noTestsPass: shards > 1 || filters.isNotEmpty,
-        alone: alone,
-      ),
+    for (final (index, part) in dealt.indexed)
+      if (part.isNotEmpty)
+        _Run(
+          parts == 1
+              ? '$where $package'
+              : '$where $package (files ${index + 1}/$parts)',
+          fromRoot ? '.' : directory,
+          [
+            for (final file in part)
+              if (fromRoot) '$directory/$file' else file,
+            if (concurrency != null) '--concurrency=$concurrency',
+            ...filters,
+          ],
+          failure: fromRoot
+              ? '$package (from the workspace root)'
+              : '$package (from its directory)',
+          weight: _testFiles(package, part).length * fileWeight.toDouble(),
+          // A tag filter, or the files of a part, may leave nothing to run.
+          noTestsPass: parts > 1 || filters.isNotEmpty,
+          alone: alone,
+        ),
   ];
 }
 
-/// Part [job] (from 0) of [all] dealt to [jobs] parts: the heaviest run
-/// first, each to the lightest part so far. The same for every part, so
-/// the parts together run everything once.
-List<_Run> _part(List<_Run> all, int job, int jobs) {
-  if (jobs == 1) return [...all];
-  final load = List<double>.filled(jobs, 0);
-  final part = <_Run>[];
-  final order = [...all]
+/// About how long a test file of builds in memory takes, relative to the
+/// others: its first build, the same for each, and its length.
+double _fileWeight(String path) =>
+    1 + File(path).readAsLinesSync().length / 1000;
+
+/// Deals [items] to [parts] parts of about the same [weight]: the heaviest
+/// first, each to the lightest part so far. The same every time, so the
+/// parts together hold each item once.
+List<List<T>> deal<T>(
+  List<T> items,
+  int parts,
+  double Function(T item) weight,
+) {
+  final weights = [for (final item in items) weight(item)];
+  final order = List.generate(items.length, (index) => index)
     ..sort((a, b) {
-      final byWeight = b.weight.compareTo(a.weight);
-      return byWeight != 0 ? byWeight : a.title.compareTo(b.title);
+      final byWeight = weights[b].compareTo(weights[a]);
+      return byWeight != 0 ? byWeight : a.compareTo(b);
     });
-  for (final run in order) {
+  final dealt = List.generate(parts, (_) => <T>[]);
+  final load = List<double>.filled(parts, 0);
+  for (final index in order) {
     var lightest = 0;
-    for (var i = 1; i < jobs; i++) {
-      if (load[i] < load[lightest]) lightest = i;
+    for (var part = 1; part < parts; part++) {
+      if (load[part] < load[lightest]) {
+        lightest = part;
+      }
     }
-    load[lightest] += run.weight;
-    if (lightest == job) part.add(run);
+    load[lightest] += weights[index];
+    dealt[lightest].add(items[index]);
   }
-  return part;
+  return dealt;
 }
 
 /// The test files under [paths] of [package] (`test` or single files).
@@ -555,7 +571,7 @@ final class _Run {
   /// About how long it takes, relative to the other runs (`--job`).
   final double weight;
 
-  /// Whether "no tests ran" passes (a shard, a tag filter).
+  /// Whether "no tests ran" passes (a part of the files, a tag filter).
   final bool noTestsPass;
 
   /// Whether it runs with no other run beside it ([nativeAssetPackages]).
@@ -603,15 +619,18 @@ final class _Run {
     return (await process.exitCode, out.toString());
   }
 
-  // The last "+N -M" counter of the test runner's output.
+  // The last "+N -M" counter of the test runner's output, or the last line of
+  // its reporter for GitHub Actions ("12 tests passed, 1 failed.").
   static String _summary(String output) {
-    final counts = RegExp(r'\+(\d+)(?: ~\d+)?(?: -(\d+))?:').allMatches(output);
+    final counts = RegExp(
+      r'(?:\+(\d+)(?: ~\d+)?(?: -(\d+))?:'
+      r'|(\d+) tests? passed(?:, (\d+) failed)?)',
+    ).allMatches(output);
     if (counts.isEmpty) return 'no tests run';
     final last = counts.last;
-    final failed = last.group(2);
-    return failed == null
-        ? '${last.group(1)} passed'
-        : '${last.group(1)} passed, $failed failed';
+    final passed = last.group(1) ?? last.group(3);
+    final failed = last.group(2) ?? last.group(4);
+    return failed == null ? '$passed passed' : '$passed passed, $failed failed';
   }
 }
 

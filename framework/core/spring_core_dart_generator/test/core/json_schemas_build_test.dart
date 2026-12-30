@@ -14,6 +14,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _main = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -53,16 +54,13 @@ Map<String, Object> _sources(String remote, {String? sha256}) => {
 };
 
 Future<TestBuilderResult> _classes(Map<String, Object> sources) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     JsonSchemasBuilder(),
     sources,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }
@@ -104,16 +102,13 @@ void main() {
   test('the main builder makes it a part, with its introspections and the '
       'downloaded schema', () async {
     final remote = _remote('module');
-    final readerWriter = TestReaderWriter(
-      rootPackage: 'pkg',
-      flattenOutput: true,
-    );
-    await readerWriter.testing.loadIsolateSources();
+    final readerWriter = await packageSources();
     final result = await testBuilder(
       SpringBuilder(generations: packageGenerations),
       _sources(remote),
       rootPackage: 'pkg',
       readerWriter: readerWriter,
+      resolvers: packageResolvers(),
       flattenOutput: true,
     );
     expect(result.errors, isEmpty);

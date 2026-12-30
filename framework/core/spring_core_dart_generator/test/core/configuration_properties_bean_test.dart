@@ -10,6 +10,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -48,16 +49,13 @@ void main() {
       'pkg|lib/src/config.dart': _config,
       'pkg|lib/src/pool.dart': _pool,
     };
-    final readerWriter = TestReaderWriter(
-      rootPackage: 'pkg',
-      flattenOutput: true,
-    );
-    await readerWriter.testing.loadIsolateSources();
+    final readerWriter = await packageSources();
     final result = await testBuilder(
       SpringBuilder(generations: packageGenerations),
       sources,
       rootPackage: 'pkg',
       readerWriter: readerWriter,
+      resolvers: packageResolvers(),
       flattenOutput: true,
     );
     expect(result.errors, isEmpty);
@@ -70,7 +68,7 @@ void main() {
     expect(compact, contains("ConfigurationProperties(r'pool')"));
     expect(compact, contains('Validated('));
 
-    final errors = await resolveSources<List<String>>(
+    final errors = await resolvePackageSources<List<String>>(
       {
         ...sources,
         ...moduleSources(output),
@@ -86,9 +84,7 @@ void main() {
               if (diagnostic.severity == Severity.error) diagnostic.message,
         ];
       },
-      rootPackage: 'pkg',
       resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-      readAllSourcesFromFilesystem: true,
     );
     expect(errors, isEmpty);
   });

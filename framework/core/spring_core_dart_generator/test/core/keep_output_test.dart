@@ -14,6 +14,8 @@ import 'package:spring_core_dart_generator/src/core/builder/spring_builder.dart'
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
+
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
 import 'package:pkg/spring_gen/src/beans.spring.dart';
@@ -54,17 +56,14 @@ Future<(TestBuilderResult, String?, List<String>)> _build(
   SpringBuilder builder,
   String service,
 ) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final logs = <String>[];
   final result = await testBuilder(
     builder,
     {'pkg|lib/src/beans.dart': _scan, 'pkg|lib/src/service.dart': service},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: (record) => logs.add('${record.level.name}: ${record.message}'),
   );

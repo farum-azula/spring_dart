@@ -21,6 +21,8 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:spring_core_dart_generator/src/test/test_builder.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
+
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
 import 'package:pkg/spring_gen/src/beans.spring.dart';
@@ -79,16 +81,13 @@ Future<(TestBuilderResult, String?)> _build(
   Map<String, String> sources, {
   String output = _output,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     builder,
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   final id = AssetId('pkg', output);

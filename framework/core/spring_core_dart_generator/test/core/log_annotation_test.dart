@@ -13,6 +13,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/generated_app.dart';
+import '../support/package_sources.dart';
 
 const _core = "import 'package:spring_core_dart/spring_core_dart.dart';\n";
 
@@ -42,11 +43,7 @@ Future<TestBuilderResult> _build(
   bool modules = false,
   List<String>? logs,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilders(
     [
       builder ?? _logBuilder(),
@@ -55,6 +52,7 @@ Future<TestBuilderResult> _build(
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: (record) => logs?.add('${record.level.name}: ${record.message}'),
   );
@@ -92,7 +90,7 @@ Future<TestBuilderResult> _compiles(
     ...sources,
     for (final id in result.outputs) id.path: _text(result, id),
   };
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {for (final MapEntry(:key, :value) in files.entries) 'pkg|$key': value},
     (resolver) async {
       final messages = <String>[];
@@ -117,9 +115,7 @@ Future<TestBuilderResult> _compiles(
       }
       return messages;
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|${sources.keys.first}',
-    readAllSourcesFromFilesystem: true,
   );
   expect(
     errors,

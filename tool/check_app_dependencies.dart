@@ -16,16 +16,16 @@
 //   dart run tool/check_app_dependencies.dart --flutter  # the Flutter starters
 //
 // With --flutter it writes a Flutter app per Flutter starter instead (it
-// needs the Flutter SDK: CI runs it in the `flutter` job): the starter
-// alone in `dependencies`, the same core, Boot and @Log code, the
-// starter's feature (the HTTP client of spring_web_dart with the Flutter
-// starter, the Material or Cupertino themes and app factory with a design
-// starter, a screen with the navigation starter, a scene of a model of
-// the properties with the scene starter, followed state with the signals
-// starter, method security and
-// `withMockUser` from `testing.dart` with the Flutter security starter),
-// then `flutter pub get`, the generator, `flutter analyze --fatal-infos`
-// and `flutter test`.
+// needs the Flutter SDK: CI runs it in the `flutter-app-dependencies`
+// job): the starter alone in `dependencies`, the same core, Boot and
+// @Log code, the starter's feature (the HTTP client of spring_web_dart
+// with the Flutter starter, the Material or Cupertino themes and app
+// factory with a design starter, a screen with the navigation starter, a
+// scene of a model of the properties with the scene starter, followed
+// state with the signals starter, method security and `withMockUser`
+// from `testing.dart` with the Flutter security starter), then `flutter
+// pub get`, the generator, `flutter analyze --fatal-infos` and `flutter
+// test`.
 //
 // The packages of this repository come by path (dependency_overrides), so
 // the check is of the code as it is, before publishing.

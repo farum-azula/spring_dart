@@ -7,6 +7,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 // The default values the introspection describes: the defaults of the
 // constructor parameters and the constant initializers of the fields.
@@ -110,21 +111,18 @@ Future<(String, List<String>)> _generate(String source) async {
     'lib/src/beans.dart': _scan,
     'lib/src/models.dart': '$_header$source',
   };
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);
   final output = moduleText(result);
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {
       for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value,
       ...moduleSources(output),
@@ -140,9 +138,7 @@ Future<(String, List<String>)> _generate(String source) async {
             if (diagnostic.severity == Severity.error) diagnostic.message,
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-    readAllSourcesFromFilesystem: true,
   );
   return (_normalize(moduleText(result)), errors);
 }

@@ -13,6 +13,7 @@ import 'package:spring_core_dart_generator/src/flutter/flutter_keys_builder.dart
 import 'package:test/test.dart';
 
 import '../support/package_directories.dart';
+import '../support/package_sources.dart';
 
 const _png = 'png';
 
@@ -788,11 +789,7 @@ themes:
 
   test('a theme file may be one the code of an auto-configuration '
       'embeds', () async {
-    final readerWriter = TestReaderWriter(
-      rootPackage: 'app',
-      flattenOutput: true,
-    );
-    await readerWriter.testing.loadIsolateSources();
+    final readerWriter = await packageSources(rootPackage: 'app');
     final uri = await Isolate.packageConfig;
     final workspace = await loadPackageConfigUri(uri!);
     for (final (path, builds) in [
@@ -832,6 +829,7 @@ final BeanModule neonAutoConfiguration = BeanModule(
         },
         rootPackage: 'app',
         readerWriter: readerWriter,
+        resolvers: packageResolvers(),
         flattenOutput: true,
         generateFor: {r'app|$package$'},
         packageConfig: PackageConfig([
@@ -1033,6 +1031,7 @@ final BeanModule brandBeans = $brandBeans;
         },
         rootPackage: 'app',
         readerWriter: readerWriter,
+        resolvers: packageResolvers(),
         onLog: (_) {},
       );
       return result.succeeded;

@@ -13,6 +13,7 @@ import 'package:spring_core_dart_generator/src/navigation/seo_builder.dart';
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
 import '../support/spring_builder.dart';
 
 const _main = '''
@@ -30,11 +31,7 @@ Future<(TestBuilderResult, List<String>)> _application(
   String pubspec = 'name: pkg\n',
   List<String> secrets = const [],
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final logs = <String>[];
   final result = await testBuilder(
     SpringBuilder(
@@ -48,6 +45,7 @@ Future<(TestBuilderResult, List<String>)> _application(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: (record) => logs.add(record.message),
   );

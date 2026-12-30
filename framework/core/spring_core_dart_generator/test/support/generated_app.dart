@@ -12,6 +12,8 @@ import 'package:spring_core_dart_generator/src/core/builder/spring_builder.dart'
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import 'package_sources.dart';
+
 /// Builds [sources] (paths in package `pkg`) with every proxy mode on, runs
 /// `bin/main.dart` with [arguments], and returns the JSON it printed after
 /// `RESULT `. With [sqlite] the process finds the workspace's SQLite library,
@@ -23,16 +25,13 @@ Future<Object?> runGeneratedApp(
   bool sqlite = false,
   List<Builder>? builders,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilders(
     builders ?? [SpringBuilder(generations: packageGenerations)],
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);

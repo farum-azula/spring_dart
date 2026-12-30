@@ -99,6 +99,7 @@ const _everything = [
   'pubspec.lock',
   'analysis_options.yaml',
   'dart_test.yaml',
+  '.github/actions/',
   '.github/workflows/',
 ];
 
@@ -270,7 +271,7 @@ List<String> testedPackages(List<String> packages, Set<String> affected) => [
 
 /// Whether [affected] holds a published Dart package of the family: the
 /// applications of tool/check_app_dependencies.dart use them all (by path).
-/// The Flutter packages are checked in the `flutter` job instead, the
+/// The Flutter packages are checked in the Flutter jobs instead, the
 /// experimental ones nowhere.
 bool familyAffected(Set<String> affected) => version.family.any(
   (package) =>

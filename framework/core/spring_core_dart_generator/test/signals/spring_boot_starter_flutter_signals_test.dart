@@ -15,6 +15,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/starter_build_switches.dart';
 
 const _scan = r'''
@@ -203,11 +204,7 @@ Future<TestBuilderResult> _build(
   String? config,
   Map<String, String>? modules,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -223,6 +220,7 @@ Future<TestBuilderResult> _build(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(await _packageConfig()),
     packageConfig: await _packageConfig(),
     flattenOutput: true,
   );
@@ -254,7 +252,7 @@ Future<String> _generate(
   expect(result.errors, isEmpty);
   const path = 'lib/spring_gen/src/beans.spring.dart';
   final output = moduleText(result, AssetId('pkg', path));
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {
       'pkg|lib/src/beans.dart': _scan,
       'pkg|lib/src/app.dart': '$_header$beans',
@@ -270,10 +268,8 @@ Future<String> _generate(
             if (diagnostic.severity == Severity.error) diagnostic.message,
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|$path',
     packageConfig: await _packageConfig(),
-    readAllSourcesFromFilesystem: true,
   );
   expect(errors, isEmpty, reason: output);
   return _normalize(output);

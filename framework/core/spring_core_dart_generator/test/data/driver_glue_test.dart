@@ -20,6 +20,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/real_sources.dart';
 
 const _template =
@@ -371,14 +372,11 @@ Future<String> _build(
   bool webTemplate = true,
   void Function(String line)? onLog,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
+  final readerWriter = await packageSources();
   // The isolate's sources include the real starter: its real template is
   // the one under test.
   await loadRealPubspecs(readerWriter);
-  final own = await loadRealSources(readerWriter, sources);
+  final own = replaceSources(readerWriter, sources);
   // Without a pubspec every package of the config counts as reached, and
   // the Supabase starter declares a data store with the real starter's
   // types, which the fake does not have.
@@ -399,6 +397,7 @@ Future<String> _build(
     own,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: onLog == null ? null : (record) => onLog(record.message),
   );
@@ -502,7 +501,7 @@ void main() {
     });
 
     test('the generated code compiles against the fakes', () async {
-      final errors = await resolveSources<List<String>>(
+      final errors = await resolvePackageSources<List<String>>(
         {
           for (final MapEntry(:key, :value) in _sources().entries)
             key: value as String,
@@ -524,9 +523,7 @@ void main() {
                 if (diagnostic.severity == Severity.error)
                   '$name: ${diagnostic.message}',
         ],
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(errors, isEmpty);
     });
