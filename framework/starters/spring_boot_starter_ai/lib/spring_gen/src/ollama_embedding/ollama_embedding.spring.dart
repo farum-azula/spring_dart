@@ -216,8 +216,10 @@ class _$OllamaEmbeddingConfigurationConfiguration
       this._$arguments[r'ollamaEmbeddingModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'ollamaEmbeddingModel')
-          as _i14.OllamaEmbeddingModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i14.OllamaEmbeddingModel>(
+        this._$beanFactory.getBeanByName(r'ollamaEmbeddingModel'),
+        r'ollamaEmbeddingModel',
+      );
     } finally {
       this._$arguments.remove(r'ollamaEmbeddingModel');
     }

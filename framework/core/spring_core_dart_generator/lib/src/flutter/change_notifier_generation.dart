@@ -58,9 +58,9 @@ final class _NotifyListenersPlacement extends AdvicePlacement {
   // On the class it leaves out the members its `exclude` names and the
   // notifier's own, which its pointcut reads at startup.
   @override
-  bool advisesMethod(
+  bool advisesMember(
     DartObject annotation,
-    MethodElement method, {
+    ExecutableElement member, {
     required bool onClass,
   }) => !onClass;
 

@@ -6,6 +6,7 @@ import 'package:spring_core_dart/src/aop/aop_context.dart';
 import 'package:spring_core_dart/src/aop/aop_pointcut.dart';
 import 'package:spring_core_dart/src/aop/derived_futures.dart';
 import 'package:spring_core_dart/src/aop/join_point.dart';
+import 'package:spring_core_dart/src/aop/scoped_targets.dart';
 
 /// The interface every generated AOP proxy implements: it exposes the
 /// bean behind the proxy and the advice applied to it.
@@ -304,6 +305,9 @@ abstract final class AopUtils {
   /// that does not say which members its advisors match is taken to advise
   /// each.
   ///
+  /// A scoped proxy of the interfaces (`ScopedProxyMode.interfaces`) gives
+  /// the current instance of its scope, of which the same is asked.
+  ///
   /// A bean that no advice matched has no proxy and is returned as it is:
   /// what keeps advice from matching only the methods its proxy would not
   /// have is the check at startup.
@@ -325,7 +329,15 @@ abstract final class AopUtils {
     required bool Function(Object object) takesTheCall,
   }) {
     var current = bean;
-    while (!takesTheCall(current) && current is Advised) {
+    while (!takesTheCall(current)) {
+      if (current is! Advised) {
+        final scoped = scopedTargetOf(current);
+        if (scoped == null) {
+          break;
+        }
+        current = scoped();
+        continue;
+      }
       final target = current.aopTarget;
       if (identical(target, current)) {
         break;
@@ -602,10 +614,11 @@ final class AopProxyFactory {
   /// proxy refers to each by its index in [ProxyInvoker.introduction].
   final List<Introduction> introductions;
 
-  /// The methods of the bean's class that are called by their description
-  /// (a web or message handler, an event listener, a scheduled task) and
-  /// that the proxy class does not have: it is only the interfaces of the
-  /// bean, and none of them declares the method.
+  /// The members of the bean's class that are called by their description
+  /// (a web or message handler, an event listener, a scheduled task) or
+  /// that an advice annotation stands on, and that the proxy class does not
+  /// have: it is only the interfaces of the bean, and none of them declares
+  /// the member.
   ///
   /// Such a call goes to the bean itself, past the proxy, so advice that
   /// matches one of them could never run with it: the context fails at
@@ -965,9 +978,9 @@ final class ProxyInvoker {
     null,
   );
 
-  /// The methods of the bean's class that are called by their description
-  /// and that the proxy class does not have (see
-  /// [AopProxyFactory.unproxied]); [advises] answers for them too.
+  /// The members of the bean's class that are called by their description
+  /// or advised by an annotation, and that the proxy class does not have
+  /// (see [AopProxyFactory.unproxied]); [advises] answers for them too.
   final List<MethodSignature> unproxied;
 
   // What a call that goes past the proxy would skip, by the name of the
@@ -1063,11 +1076,11 @@ final class ProxyInvoker {
   // A subclass proxy (the bean is its own proxy, [target] is [proxy])
   // calling itself from its own code: like a `this.` call on Spring's
   // target, the call skips the advice (unless made through
-  // `AopContext.currentProxy()`).
-  bool _isSelfCall(Object proxy, Object target) =>
+  // `AopContext.currentProxy()`, or by the member's description).
+  bool _isSelfCall(Object proxy, Object target, int methodIndex) =>
       identical(proxy, target) &&
       isInProxyBody(proxy) &&
-      !takeCallThroughProxy(proxy);
+      !takeCallThroughProxy(proxy, signatures[methodIndex].name);
 
   /// Calls the synchronous member [methodIndex] (its index in
   /// [signatures]) of [proxy] through its advice and returns the result.
@@ -1089,7 +1102,9 @@ final class ProxyInvoker {
     // is read through it): no closure and no object more than it needs.
     final subclass = identical(proxy, target);
     final own =
-        subclass && isInProxyBody(proxy) && !takeCallThroughProxy(proxy);
+        subclass &&
+        isInProxyBody(proxy) &&
+        !takeCallThroughProxy(proxy, signatures[methodIndex].name);
     if (own) {
       return original(arguments);
     }
@@ -1149,7 +1164,7 @@ final class ProxyInvoker {
     required List<Object?> arguments,
     required Future<T> Function(List<Object?> arguments) original,
   }) {
-    final own = _isSelfCall(proxy, target);
+    final own = _isSelfCall(proxy, target, methodIndex);
     if (own) {
       return original(arguments);
     }
@@ -1189,7 +1204,7 @@ final class ProxyInvoker {
     required List<Object?> arguments,
     required FutureOr<T> Function(List<Object?> arguments) original,
   }) {
-    final own = _isSelfCall(proxy, target);
+    final own = _isSelfCall(proxy, target, methodIndex);
     if (own) {
       return original(arguments);
     }

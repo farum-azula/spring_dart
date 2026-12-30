@@ -40,8 +40,10 @@ class _$TelegramSettingsConfigurationConfiguration
     final _$args = <Object?>[handler, properties, messages];
     this._$arguments[r'telegramSettings'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramSettings')
-          as _i3.BotSettingsRegistrar);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i3.BotSettingsRegistrar>(
+        this._$beanFactory.getBeanByName(r'telegramSettings'),
+        r'telegramSettings',
+      );
     } finally {
       this._$arguments.remove(r'telegramSettings');
     }

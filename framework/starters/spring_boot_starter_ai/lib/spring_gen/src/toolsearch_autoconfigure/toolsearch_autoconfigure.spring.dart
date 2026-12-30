@@ -90,8 +90,10 @@ class _$ToolSearchConfigurationConfiguration
       this._$arguments[r'toolSearchToolCallingAdvisor'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'toolSearchToolCallingAdvisor')
-          as _i5.ToolCallingAdvisor);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i5.ToolCallingAdvisor>(
+        this._$beanFactory.getBeanByName(r'toolSearchToolCallingAdvisor'),
+        r'toolSearchToolCallingAdvisor',
+      );
     } finally {
       this._$arguments.remove(r'toolSearchToolCallingAdvisor');
     }

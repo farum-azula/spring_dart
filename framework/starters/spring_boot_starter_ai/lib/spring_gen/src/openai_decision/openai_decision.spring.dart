@@ -218,8 +218,10 @@ class _$OpenAiDecisionConfigurationConfiguration
       this._$arguments[r'openAiDecisionModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'openAiDecisionModel')
-          as _i14.OpenAiDecisionModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i14.OpenAiDecisionModel>(
+        this._$beanFactory.getBeanByName(r'openAiDecisionModel'),
+        r'openAiDecisionModel',
+      );
     } finally {
       this._$arguments.remove(r'openAiDecisionModel');
     }

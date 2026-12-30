@@ -48,9 +48,14 @@ class _$JdbcSessionRepositoryConfigurationConfiguration
     final _$args = <Object?>[dataSource, properties, resourceLoader];
     this._$arguments[r'jdbcSessionRepositorySchemaInitializer'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i3.JdbcSessionRepositorySchemaInitializer
+      >(
+        this._$beanFactory.getBeanByName(
+          r'jdbcSessionRepositorySchemaInitializer',
+        ),
         r'jdbcSessionRepositorySchemaInitializer',
-      ) as _i3.JdbcSessionRepositorySchemaInitializer);
+      );
     } finally {
       this._$arguments.remove(r'jdbcSessionRepositorySchemaInitializer');
     }
@@ -94,8 +99,10 @@ class _$JdbcSessionRepositoryConfigurationConfiguration
       this._$arguments[r'jdbcSessionRepository'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'jdbcSessionRepository')
-          as _i6.JdbcSessionRepository);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i6.JdbcSessionRepository>(
+        this._$beanFactory.getBeanByName(r'jdbcSessionRepository'),
+        r'jdbcSessionRepository',
+      );
     } finally {
       this._$arguments.remove(r'jdbcSessionRepository');
     }

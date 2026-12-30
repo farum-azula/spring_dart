@@ -5,7 +5,7 @@ import 'dart:async';
 import 'package:spring_core_dart/spring_core_dart.dart';
 import 'package:test/test.dart';
 
-class Nested {
+class Nested implements GenericApplicationListener {
   String outer() => 'outer(${inner()})';
 
   String inner() => 'inner';
@@ -18,6 +18,26 @@ class Nested {
   }
 
   Future<String> innerLater() async => 'innerLater';
+
+  // Causes a call of this bean that the framework makes, not `this`.
+  String causing(Object? Function() call) {
+    final result = call();
+    return 'causing($result, ${inner()})';
+  }
+
+  Future<String> causingLater(Object? Function() call) async {
+    await Future<void>.delayed(Duration.zero);
+    return causing(call);
+  }
+
+  // No member of the proxy: the build found no advice for it.
+  String unadvised() => 'unadvised(${inner()})';
+
+  @override
+  bool supportsEvent(Object event) => event is int;
+
+  @override
+  void onApplicationEvent(Object event) {}
 }
 
 const _signatures = [
@@ -26,6 +46,17 @@ const _signatures = [
   MethodSignature(name: 'viaProxy', declaringType: 'Nested', targetType: 'N'),
   MethodSignature(name: 'outerLater', declaringType: 'Nested', targetType: 'N'),
   MethodSignature(name: 'innerLater', declaringType: 'Nested', targetType: 'N'),
+  MethodSignature(name: 'causing', declaringType: 'Nested', targetType: 'N'),
+  MethodSignature(
+    name: 'onApplicationEvent',
+    declaringType: 'Nested',
+    targetType: 'N',
+  ),
+  MethodSignature(
+    name: 'causingLater',
+    declaringType: 'Nested',
+    targetType: 'N',
+  ),
 ];
 
 // What the generator writes for a subclass proxy (trimmed).
@@ -104,6 +135,36 @@ class _$NestedProxy extends Nested {
             original: (args) => super.innerLater(),
           );
   }
+
+  @override
+  String causing(Object? Function() call) =>
+      _$invoker!.invoke(
+            proxy: this,
+            target: this,
+            methodIndex: 5,
+            arguments: [call],
+            original: (args) => super.causing(args[0]! as Object? Function()),
+          )!
+          as String;
+
+  @override
+  void onApplicationEvent(Object event) => _$invoker!.invoke(
+    proxy: this,
+    target: this,
+    methodIndex: 6,
+    arguments: [event],
+    original: (args) => super.onApplicationEvent(args[0]!),
+  );
+
+  @override
+  Future<String> causingLater(Object? Function() call) =>
+      _$invoker!.invokeAsync<String>(
+        proxy: this,
+        target: this,
+        methodIndex: 7,
+        arguments: [call],
+        original: (args) => super.causingLater(args[0]! as Object? Function()),
+      );
 }
 
 class _Record implements MethodInterceptor {
@@ -179,5 +240,58 @@ void main() {
     bean.outer();
     expect(record.calls, ['outer', 'inner']);
     expect(calls, ['inner']);
+  });
+
+  group("a call by the member's description that the bean itself causes", () {
+    final inner = IntrospectedMethod<Nested>(
+      'inner',
+      invoke: (nested, _) => nested.inner(),
+    );
+    final unadvised = IntrospectedMethod<Nested>(
+      'unadvised',
+      invoke: (nested, _) => nested.unadvised(),
+    );
+    final listener = EventListenerMethod.of<Nested, String>(
+      'nested.inner',
+      (nested, event) => nested.inner(),
+      methodName: 'inner',
+    );
+
+    test('is advised, and the calls on this after it are not', () {
+      expect(
+        bean.causing(() => inner.invoke(bean, const [])),
+        'causing(inner, inner)',
+      );
+      expect(record.calls, ['causing', 'inner']);
+    });
+
+    test('is advised after an await', () async {
+      await bean.causingLater(() => inner.invoke(bean, const []));
+      expect(record.calls, ['causingLater', 'inner']);
+    });
+
+    test('is advised for an event listener method', () {
+      bean.causing(() => listener.invoke(bean, 'event'));
+      expect(record.calls, ['causing', 'inner']);
+    });
+
+    test('is advised for a GenericApplicationListener', () {
+      final events = SimpleApplicationEventMulticaster()
+        ..addApplicationListener(bean);
+      bean.causing(() {
+        events.multicastEvent(1);
+        return null;
+      });
+      expect(record.calls, ['causing', 'onApplicationEvent']);
+    });
+
+    test('of a member without advice leaves the calls it makes on this as '
+        'they are', () {
+      expect(
+        bean.causing(() => unadvised.invoke(bean, const [])),
+        'causing(unadvised(inner), inner)',
+      );
+      expect(record.calls, ['causing']);
+    });
   });
 }

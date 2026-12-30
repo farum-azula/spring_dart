@@ -1,3 +1,5 @@
+import 'package:spring_core_dart/src/aop/aop_context.dart'
+    show enterDescribedCall, leaveDescribedCall;
 import 'package:spring_core_dart/src/aop/proxy.dart';
 import 'package:spring_core_dart/src/beans/object_methods.dart';
 import 'package:spring_core_dart/src/beans/type_info.dart';
@@ -398,13 +400,30 @@ final class IntrospectedMethod<T extends Object> {
   ///
   /// [object] is a `T`, or the bean of the container when its proxy is
   /// only the bean's interfaces: the method is then called on
-  /// [receiverOf] it, never past advice of the method.
+  /// [receiverOf] it, never past advice of the method. The advice runs also
+  /// when the bean's own code causes the call (it publishes an event it
+  /// listens to): it is no call on `this`.
   Object? invoke(
     Object object,
     List<Object?> arguments, [
     Map<Symbol, Object?> namedArguments = const {},
   ]) {
     final receiver = receiverOf(object);
+    if (!enterDescribedCall(receiver, name)) {
+      return _call(receiver, arguments, namedArguments);
+    }
+    try {
+      return _call(receiver, arguments, namedArguments);
+    } finally {
+      leaveDescribedCall(receiver);
+    }
+  }
+
+  Object? _call(
+    T receiver,
+    List<Object?> arguments,
+    Map<Symbol, Object?> namedArguments,
+  ) {
     if (namedArguments.isEmpty) {
       return _invoke(receiver, arguments);
     }

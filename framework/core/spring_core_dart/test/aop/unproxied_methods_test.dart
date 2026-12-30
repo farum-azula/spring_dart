@@ -185,13 +185,13 @@ final Matcher _losesTheAdviceOfPurge = throwsA(
     allOf(
       startsWith("Advice matches _Notes.purge of bean 'notes' ("),
       endsWith(
-        '), a method that is called by its description (a handler, an event '
-        'listener, a scheduled task), but it would never run: the proxy of '
-        'the bean is only its interfaces, none of them declares the method, '
-        'and such a call goes to the bean itself. Let the proxy be the class '
-        '(declare _Notes without final or sealed, and build without '
-        'aop_proxies: interfaces), move the advised work to a bean this one '
-        'calls, or keep the advice from matching the method.',
+        '), but it would never run: the proxy of the bean is only its '
+        'interfaces, none of them declares purge, and a call of it, also one '
+        'by its description (a handler, an event listener, a scheduled '
+        'task), goes to the bean itself. Let the proxy be the class (declare '
+        '_Notes without final or sealed, and build without aop_proxies: '
+        'interfaces), move the advised work to a bean this one calls, or '
+        'keep the advice from matching purge.',
       ),
     ),
   ),

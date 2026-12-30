@@ -29,7 +29,9 @@ import 'package:spring_core_dart_generator/src/core/spel/annotated_method_expres
 ///   build can read, matches a method that is called by its description
 ///   and that the proxy of its bean has not ([ProxyModel.unproxied]): the
 ///   call goes to the bean itself, so the advice would never run. The
-///   context checks the same at startup, against every advisor.
+///   context checks the same at startup, against every advisor. The same
+///   for a pointcut that matches only other members the proxy has not
+///   ([ProxyModel.undeclared]).
 /// - It adds the `@DeclareParents` introductions of the module's aspects
 ///   to the proxies of the module's beans whose class matches the type
 ///   pattern, so the proxy class implements the introduced interface.
@@ -115,7 +117,8 @@ void _analyzeAop(
   };
   final typeTests = <String, bool Function(Object?)>{
     for (final (_, aspect) in all)
-      for (final name in aspect.typeTests.keys) name: (_) => true,
+      for (final MapEntry(key: name, value: type) in aspect.typeTests.entries)
+        name: _typeTest(type),
   };
   final argumentAnnotations = <String, Object? Function(Object?)>{
     for (final (_, aspect) in all)
@@ -142,7 +145,7 @@ void _analyzeAop(
             for (final binding in advice.bindings)
               binding.name: AdviceBinding(
                 binding.type.element?.name ?? 'Object',
-                (_) => true,
+                _typeTest(binding.type),
               ),
           },
           owner: owner,
@@ -362,11 +365,41 @@ void _analyzeAop(
   }
 }
 
+// What a value of the core library's own types says to `value is T`, with
+// [type] for `T`: the parser asks it about `args(...)`. Every number is an
+// `int` and a `double` on the web. True for any other value, which the build
+// does not know.
+bool Function(Object? value) _typeTest(DartType type) {
+  final library = type.element?.library;
+  if (library == null) {
+    return (_) => true;
+  }
+  final target = type.extensionTypeErasure;
+  final types = library.typeProvider;
+  final system = library.typeSystem;
+  bool takes(DartType value) => system.isSubtypeOf(value, target);
+  return (value) => switch (value) {
+    null => system.isNullable(target),
+    bool() => takes(types.boolType),
+    num() => takes(types.intType) || takes(types.doubleType),
+    String() => takes(types.stringType),
+    _ => true,
+  };
+}
+
 // Fails the build when one of [pointcuts] (each with its label) matches a
-// method of a bean of [module] that is called by its description and that
-// the bean's proxy has not ([ProxyModel.unproxied]): the call goes to the
-// bean itself, so the advice would never run. Every such method is
-// reported, in one error.
+// member of a bean of [module] that the bean's proxy has not, and its advice
+// would never run:
+//
+// - a method called by its description ([ProxyModel.unproxied]): the call
+//   goes to the bean itself;
+// - any other ([ProxyModel.undeclared]), when the pointcut matches nothing
+//   the proxy has: without other advice the bean has no proxy at all, and a
+//   call of the member runs past the advice. A pointcut that matches a
+//   member of the proxy too (`within(Orders)`) gives the bean its proxy,
+//   which then cannot be injected by the class.
+//
+// Every such member is reported, in one error.
 void _rejectAdvisedUnproxied(
   ModuleModel module,
   List<(String, ExpressionPointcut)> pointcuts,
@@ -379,33 +412,69 @@ void _rejectAdvisedUnproxied(
     Element element,
   ) {
     final typeName = proxy.targetType.element.name;
-    for (final member in proxy.unproxied) {
-      final signature = _signature(proxy, member);
-      final label = pointcuts
-          .where(
-            (entry) => entry.$2.matchesBean(signature, beanName, beanNames),
-          )
-          .firstOrNull
-          ?.$1;
-      if (label == null) {
-        continue;
-      }
+    void reject(
+      ProxyMember member,
+      String label, {
+      required String reason,
+      required String wayOut,
+    }) {
       // "`@Before Audit.before`", "the advisor `audit`".
       final what = label.replaceAll('`', '');
       errors.add(
         InvalidGenerationSource(
           "${what.startsWith('@') ? 'The advice $what' : _capitalized(what)} "
-          'matches '
-          '$typeName.${member.name}, which is called by its description (a '
-          'handler, an event listener, a scheduled task), but it would never '
-          'run: the proxy of $typeName is only its interfaces, none of them '
-          'declares ${member.name}, and such a call goes to the bean itself. '
-          '${proxy.classProxyWay}, move the advised work to a bean this one '
-          'calls, or write the pointcut so that it does not match '
-          '${member.name}.',
+          'matches ${member.kind.article}$typeName.${member.name}$reason. '
+          '${proxy.classProxyWay}, $wayOut, or write the pointcut so that '
+          'it does not match ${member.name}.',
           element: element,
         ),
       );
+    }
+
+    bool matches(ExpressionPointcut pointcut, ProxyMember member) =>
+        pointcut.matchesBean(_signature(proxy, member), beanName, beanNames);
+    for (final member in proxy.unproxied) {
+      for (final (label, pointcut) in pointcuts) {
+        if (matches(pointcut, member)) {
+          reject(
+            member,
+            label,
+            reason:
+                ', which is called by its description (a handler, an event '
+                'listener, a scheduled task), but it would never run: the '
+                'proxy of $typeName is only its interfaces, none of them '
+                'declares ${member.name}, and such a call goes to the bean '
+                'itself',
+            wayOut: 'move the advised work to a bean this one calls',
+          );
+          break;
+        }
+      }
+    }
+    if (proxy.undeclared.isEmpty) {
+      return;
+    }
+    final reported = <ProxyMember>{};
+    for (final (label, pointcut) in pointcuts) {
+      final missed = proxy.undeclared
+          .where((member) => matches(pointcut, member))
+          .toList();
+      if (missed.isEmpty ||
+          proxy.members.any((member) => matches(pointcut, member))) {
+        continue;
+      }
+      for (final member in missed.where(reported.add)) {
+        reject(
+          member,
+          label,
+          reason:
+              ', but the advice would never run: the proxy of $typeName is '
+              'only its interfaces, and none of them declares ${member.name}',
+          wayOut:
+              'declare ${member.name} in an interface of $typeName, move the '
+              'advised work to a bean this one calls',
+        );
+      }
     }
   }
 

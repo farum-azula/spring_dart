@@ -333,7 +333,7 @@ abstract base class AnnotationPlacement {
   /// override).
   bool get isAdvice => false;
 
-  /// Whether the advice [annotation] ([isAdvice]) runs around [method] for
+  /// Whether the advice [annotation] ([isAdvice]) runs around [member] for
   /// certain, written on the method itself or, with [onClass], on the class
   /// the method is written in: the build then fails when the proxy of the
   /// bean has not the method (`ProxyModel.unproxied`).
@@ -342,9 +342,9 @@ abstract base class AnnotationPlacement {
   /// a method names groups), and where only its advisor can tell (an
   /// annotation on the class that names the members it leaves out): the
   /// context checks those at startup, with the pointcut itself.
-  bool advisesMethod(
+  bool advisesMember(
     DartObject annotation,
-    MethodElement method, {
+    ExecutableElement member, {
     required bool onClass,
   }) => isAdvice;
 }
@@ -744,17 +744,17 @@ final class AnnotationPlacements {
     _ => false,
   };
 
-  /// Whether [annotation] is advice that runs around [method] for certain
-  /// ([AnnotationPlacement.advisesMethod]).
-  bool advisesMethod(
+  /// Whether [annotation] is advice that runs around [member] for certain
+  /// ([AnnotationPlacement.advisesMember]).
+  bool advisesMember(
     DartObject annotation,
-    MethodElement method, {
+    ExecutableElement member, {
     required bool onClass,
   }) => switch (annotation.type) {
     final InterfaceType type => covering(type).any(
       (placement) =>
           placement.isAdvice &&
-          placement.advisesMethod(annotation, method, onClass: onClass),
+          placement.advisesMember(annotation, member, onClass: onClass),
     ),
     _ => false,
   };

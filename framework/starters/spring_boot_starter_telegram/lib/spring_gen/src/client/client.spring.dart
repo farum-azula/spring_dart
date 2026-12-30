@@ -202,8 +202,10 @@ class _$TelegramClientConfigurationConfiguration
     final _$args = <Object?>[transport, properties, classifiers, interceptors];
     this._$arguments[r'telegramClient'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramClient')
-          as _i12.TelegramClient);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i12.TelegramClient>(
+        this._$beanFactory.getBeanByName(r'telegramClient'),
+        r'telegramClient',
+      );
     } finally {
       this._$arguments.remove(r'telegramClient');
     }

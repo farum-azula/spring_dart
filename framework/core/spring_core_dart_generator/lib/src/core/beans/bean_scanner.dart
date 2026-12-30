@@ -1071,6 +1071,7 @@ class BeanScanner {
               '_\$${className}Proxy',
               implementSelf: true,
               constructor: constructor,
+              mode: _modeBehind(scopedProxy),
             )
           : _withoutProxy(type),
     );
@@ -1559,6 +1560,7 @@ class BeanScanner {
               returnType,
               '_\$${owner.type.element.name}\$${_capitalize(methodName)}Proxy',
               implementSelf: true,
+              mode: _modeBehind(scopedProxy),
             ),
     );
   }
@@ -2213,6 +2215,17 @@ class BeanScanner {
       !_configuration.hasAnnotationOf(element) &&
       !_notProxied.any((c) => c.isAssignableFromType(element.thisType));
 
+  // How the advice proxy of a bean behind [scopedProxy] is made: as its class
+  // for `ScopedProxyMode.targetClass`, whatever `aop_proxies` says, since the
+  // scoped proxy hands calls to an instance of the class (Spring's
+  // `preserveTargetClass`). `null` for the build's own mode.
+  ProxyMode? _modeBehind(ProxyModel? scopedProxy) =>
+      proxyMode == ProxyMode.interfaces &&
+          scopedProxy != null &&
+          !scopedProxy.throughInterfaces
+      ? ProxyMode.all
+      : null;
+
   /// The model of the wrapper proxy of [type], a bean class of a library
   /// package whose module left the proxy to the application
   /// (`AopProxyFactory.deferred`); the class name is made unique in the
@@ -2262,114 +2275,70 @@ class BeanScanner {
     return model;
   }
 
-  // Finds the methods of [model]'s target that are called by their
-  // description and that its proxy class has not ([ProxyModel.unproxied]):
-  // the proxy is only interfaces of the target, and none of them declares
-  // the method. One that an annotation advises for certain (its own, or
-  // that of the bean class it is written in) fails the build, since the
-  // advice would never run. Advice that only a pointcut gives it is found
-  // once every aspect is known (`analyzeAop`), and every other by the
-  // context at startup, which asks the pointcuts themselves.
+  // Finds the members of [model]'s target that its proxy class has not: the
+  // proxy is only interfaces of the target, and none of them declares the
+  // member. Those that are called by their description or that advice stands
+  // on are [ProxyModel.unproxied], the others [ProxyModel.undeclared]. One
+  // that an annotation advises for certain (its own, or that of the bean
+  // class it is written in) fails the build, since the advice would never
+  // run. Advice that only a pointcut gives it is found once every aspect is
+  // known (`analyzeAop`), and every other by the context at startup, which
+  // asks the pointcuts themselves.
   void _findUnproxied(ProxyModel model, ProxyMode mode) {
     final target = model.targetType;
-    if (model.subclass != null ||
-        model.unavailableReason != null ||
-        model.interfaces.contains(target)) {
+    if (model.unavailableReason case final reason?) {
+      _rejectAdviceNoProxyRuns(model, reason);
+      return;
+    }
+    if (model.subclass != null || model.interfaces.contains(target)) {
       return;
     }
     final proxied = {
-      for (final member in model.members)
-        if (member.kind == ProxyMemberKind.method) member.name,
+      for (final member in model.members) (member.kind, member.name),
     };
-    final library = target.element.library;
-    final described = _describedMethods(target);
-    final methods = [
-      for (final name in described.keys)
-        if (!proxied.contains(name)) ?target.lookUpMethod(name, library),
+    final described = _describedMembers(target)
+      ..removeWhere((member, _) => proxied.contains(member));
+    model.undeclared = [
+      for (final member in _signatureOnlyModel(target, '', '').members)
+        if ((member.kind, member.name) case final key
+            when !proxied.contains(key) && !described.containsKey(key))
+          member,
     ];
-    if (methods.isEmpty) {
+    if (described.isEmpty && model.undeclared.isEmpty) {
       return;
     }
+    final asClass = model.classProxyWay = _classProxyWay(target, mode);
+    final implementations = [
+      for (final member in described.keys) ?_implementationOf(target, member),
+    ];
     final unproxied = _withDeclaringTypes(
       [
-        for (final method in methods)
-          ProxyMember(
-            kind: ProxyMemberKind.method,
-            name: method.name!,
-            declaringType: method.enclosingElement!.name!,
-            returnType: method.returnType,
-            typeParameters: const [],
-            parameters: [
-              for (final (index, parameter) in method.formalParameters.indexed)
-                ProxyParameter(
-                  name: forwardedParameterName(method.formalParameters, index),
-                  type: parameter.type,
-                  isNamed: parameter.isNamed,
-                  isRequired: parameter.isRequired,
-                  annotations: _userAnnotations(parameter),
-                ),
-            ],
-            annotations: _userAnnotations(method),
-          ),
+        for (final implementation in implementations)
+          _undeclaredMember(implementation),
       ],
       _hierarchyTypes(target).toList(),
       target,
     );
     _recordImplementations(target, unproxied);
     model.unproxied = unproxied;
-    final asClass = model.classProxyWay = _classProxyWay(target, mode);
     final typeName = target.element.name;
-    String? adviceOf(
-      List<DartObject> annotations,
-      MethodElement method, {
-      required bool onClass,
-    }) {
-      final advice = annotations
-          .where(
-            (annotation) =>
-                placements.advisesMethod(annotation, method, onClass: onClass),
-          )
-          .firstOrNull
-          ?.type
-          ?.element
-          ?.name;
-      return switch (advice) {
-        null => null,
-        _ when onClass => '@$advice on $typeName',
-        _ => '@$advice',
-      };
-    }
-
     for (final (index, member) in unproxied.indexed) {
-      // The build reports what every advisor reads: the method's own
-      // annotations, and those of the bean class when the method is written
-      // in it. The annotations of the method it overrides, of the class an
-      // inherited method is written in and of the superclasses are read by
-      // each advisor in its own way, and some leave a `@protected` member
-      // out: those are checked at startup, by the pointcuts themselves.
-      if (member.isProtected) {
-        continue;
-      }
-      final method = methods[index];
-      final advice =
-          adviceOf(member.annotations, method, onClass: false) ??
-          (method.enclosingElement == target.element
-              ? adviceOf(model.classAnnotations, method, onClass: true)
-              : null);
+      final implementation = implementations[index];
+      final advice = _certainAdvice(model, member, implementation)?.advice;
       if (advice == null) {
         continue;
       }
       final name = member.name;
       collectErrors(
-        () => _fail(switch (described[name]) {
+        () => _fail(switch (described[(member.kind, name)]) {
           // Only its advice describes it: nothing calls it past the proxy,
           // and nothing can call it through one.
           null =>
-            '$advice advises $typeName.$name, but the advice would never '
-                'run: the proxy of $typeName is only its interfaces, and '
-                'none of them declares $name. $asClass, declare $name in an '
-                'interface of $typeName, or move the advised work to a bean '
-                'this one calls.',
+            '$advice advises ${member.kind.article}$typeName.$name, but the '
+                'advice would never run: the proxy of $typeName is only its '
+                'interfaces, and none of them declares $name. $asClass, '
+                'declare $name in an interface of $typeName, or move the '
+                'advised work to a bean this one calls.',
           final caller =>
             '$advice advises '
                 '$typeName.$name, which is called by its description '
@@ -2377,9 +2346,130 @@ class BeanScanner {
                 'proxy of $typeName is only its interfaces, none of them '
                 'declares $name, and such a call goes to the bean itself. '
                 '$asClass, or move the advised work to a bean this one calls.',
-        }, methods[index]),
+        }, implementation),
       );
     }
+  }
+
+  // Advice on a member of a class no proxy can be made of ([reason]): the
+  // context would refuse to start with it.
+  void _rejectAdviceNoProxyRuns(ProxyModel model, String reason) {
+    final target = model.targetType;
+    final typeName = target.element.name;
+    final onClass = <String>{};
+    for (final member in model.members) {
+      final implementation = _implementationOf(target, (
+        member.kind,
+        member.name,
+      ));
+      if (implementation == null) {
+        continue;
+      }
+      if (_certainAdvice(model, member, implementation)
+          case (:final advice, :final standsOnClass)?
+          // Advice on the class is one mistake, whatever its members.
+          when !standsOnClass || onClass.add(advice)) {
+        collectErrors(
+          () => _fail(
+            '$advice advises ${member.kind.article}$typeName.${member.name}, '
+            'but the bean cannot have a proxy to run the advice: $reason',
+            implementation,
+          ),
+        );
+      }
+    }
+  }
+
+  // The advice that runs around [member] for certain, as an error names it
+  // (`@Transactional`, `@Transactional on Orders`) and whether it stands on
+  // the class, or null.
+  //
+  // The build reports what every advisor reads: the method's own
+  // annotations, and those of the bean class when the method is written in
+  // it. The annotations of the method it overrides, of the class an
+  // inherited method is written in and of the superclasses are read by each
+  // advisor in its own way, and some leave a `@protected` member out: those
+  // are checked at startup, by the pointcuts themselves.
+  ({String advice, bool standsOnClass})? _certainAdvice(
+    ProxyModel model,
+    ProxyMember member,
+    ExecutableElement implementation,
+  ) {
+    if (member.isProtected) {
+      return null;
+    }
+    String? adviceOf(List<DartObject> annotations, {required bool onClass}) =>
+        annotations
+            .where(
+              (annotation) => placements.advisesMember(
+                annotation,
+                implementation,
+                onClass: onClass,
+              ),
+            )
+            .firstOrNull
+            ?.type
+            ?.element
+            ?.name;
+    if (adviceOf(member.annotations, onClass: false) case final advice?) {
+      return (advice: '@$advice', standsOnClass: false);
+    }
+    final target = model.targetType.element;
+    if (implementation.enclosingElement != target) {
+      return null;
+    }
+    return switch (adviceOf(model.classAnnotations, onClass: true)) {
+      final advice? => (
+        advice: '@$advice on ${target.name}',
+        standsOnClass: true,
+      ),
+      null => null,
+    };
+  }
+
+  static ExecutableElement? _implementationOf(
+    InterfaceType target,
+    (ProxyMemberKind, String) member,
+  ) {
+    final (kind, name) = member;
+    final library = target.element.library;
+    return switch (kind) {
+      ProxyMemberKind.method => target.lookUpMethod(name, library),
+      ProxyMemberKind.getter => target.lookUpGetter(name, library),
+      ProxyMemberKind.setter => target.lookUpSetter(name, library),
+    };
+  }
+
+  // [implementation] as a member a pointcut is matched against: nothing is
+  // generated for it.
+  ProxyMember _undeclaredMember(ExecutableElement implementation) {
+    final parameters = implementation.formalParameters;
+    return ProxyMember(
+      kind: switch (implementation) {
+        GetterElement() => ProxyMemberKind.getter,
+        SetterElement() => ProxyMemberKind.setter,
+        _ => ProxyMemberKind.method,
+      },
+      name: implementation.name!,
+      declaringType: implementation.enclosingElement!.name!,
+      returnType: implementation is SetterElement
+          ? parameters.first.type
+          : implementation.returnType,
+      typeParameters: const [],
+      parameters: [
+        for (final (index, parameter) in parameters.indexed)
+          ProxyParameter(
+            name: forwardedParameterName(parameters, index),
+            type: parameter.type,
+            isNamed: parameter.isNamed,
+            isRequired: parameter.isRequired,
+            annotations: _userAnnotations(parameter),
+          ),
+      ],
+      annotations: implementation is PropertyAccessorElement
+          ? _accessorAnnotations(implementation)
+          : _userAnnotations(implementation),
+    );
   }
 
   // What to change for the proxy of [target] to be the class, for the
@@ -2402,30 +2492,41 @@ class BeanScanner {
               'what a @Bean method returns)';
   }
 
-  // The methods of [type] that have a description (those
-  // `_annotatedMethods` and `_listeners` give its bean), each with what
-  // calls it by that description (`@MessageMapping`). Null for a method
-  // only advice describes (`@PreAuthorize`, which its interceptor reads
-  // from the description): nothing calls that one by it.
-  Map<String, String?> _describedMethods(InterfaceType type) {
-    final described = <String, String?>{};
+  // The members of [type] that have a description (the methods
+  // `_annotatedMethods` and `_listeners` give its bean, and its `@Bean`
+  // methods), each with what calls it by that description
+  // (`@MessageMapping`), and those advice stands on. Null for a member only
+  // advice describes (`@PreAuthorize`, which its interceptor reads from the
+  // description, or `@Transactional`, which has none): nothing calls that
+  // one by it.
+  Map<(ProxyMemberKind, String), String?> _describedMembers(
+    InterfaceType type,
+  ) {
+    final described = <(ProxyMemberKind, String), String?>{};
     for (final element in _hierarchy(type)) {
       if (_applicationListener.isExactlyType(element.thisType)) {
-        described['onApplicationEvent'] ??= 'an ApplicationListener';
+        described[(ProxyMemberKind.method, 'onApplicationEvent')] ??=
+            'an ApplicationListener';
       }
       for (final method in element.methods) {
         final name = method.name;
         if (name == null || method.isStatic || method.isPrivate) {
           continue;
         }
+        final key = (ProxyMemberKind.method, name);
         if (_eventListener.hasAnnotationOf(method)) {
-          described[name] ??= '@EventListener';
+          described[key] ??= '@EventListener';
+          continue;
+        }
+        if (_bean.hasAnnotationOf(method)) {
+          described[key] ??= '@Bean';
           continue;
         }
         final marks = [
           for (final annotation in method.metadata.annotations)
             if (annotation.computeConstantValue() case final value?
-                when _isBeanMethodAnnotation(value.type))
+                when _isBeanMethodAnnotation(value.type) ||
+                    placements.isAdvice(value))
               value,
         ];
         if (marks.isEmpty) {
@@ -2434,10 +2535,25 @@ class BeanScanner {
         final caller = marks
             .where((mark) => !placements.isAdvice(mark))
             .firstOrNull;
-        described[name] ??= switch (caller?.type?.element?.name) {
+        described[key] ??= switch (caller?.type?.element?.name) {
           null => null,
           final marker => '@$marker',
         };
+      }
+      for (final accessor in <PropertyAccessorElement>[
+        ...element.getters,
+        ...element.setters,
+      ]) {
+        final name = accessor.name;
+        if (name == null || accessor.isStatic || accessor.isPrivate) {
+          continue;
+        }
+        if (_accessorAnnotations(accessor).any(placements.isAdvice)) {
+          final kind = accessor is SetterElement
+              ? ProxyMemberKind.setter
+              : ProxyMemberKind.getter;
+          described.putIfAbsent((kind, name), () => null);
+        }
       }
     }
     return described;
@@ -3557,6 +3673,16 @@ class BeanScanner {
             annotations: _accessorAnnotations(getter),
           ),
         );
+      }
+      for (final setter in element.setters) {
+        final name = setter.name;
+        if (setter.isStatic ||
+            setter.isPrivate ||
+            name == null ||
+            !seen.add('s:$name')) {
+          continue;
+        }
+        members.add(_undeclaredMember(setter));
       }
     }
     return ProxyModel(

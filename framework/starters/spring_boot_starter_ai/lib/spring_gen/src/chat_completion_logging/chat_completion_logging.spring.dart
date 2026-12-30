@@ -26,9 +26,15 @@ class _$ChatCompletionLoggingConfigurationConfiguration
 
   @override
   _i3.ChatModelCompletionObservationHandler
-  chatModelCompletionObservationHandler() => (this._$beanFactory.getBeanByName(
-    r'chatModelCompletionObservationHandler',
-  ) as _i3.ChatModelCompletionObservationHandler);
+  chatModelCompletionObservationHandler() =>
+      _i2.BeanNotOfRequiredTypeException.cast<
+        _i3.ChatModelCompletionObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(
+          r'chatModelCompletionObservationHandler',
+        ),
+        r'chatModelCompletionObservationHandler',
+      );
 
   _i3.ChatModelCompletionObservationHandler
   _$chatModelCompletionObservationHandler(_i2.DependencyResolver r) =>

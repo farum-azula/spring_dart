@@ -197,8 +197,10 @@ class _$GoogleGenAiConfigurationConfiguration
       this._$arguments[r'googleGenAiChatModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'googleGenAiChatModel')
-          as _i13.GoogleGenAiChatModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i13.GoogleGenAiChatModel>(
+        this._$beanFactory.getBeanByName(r'googleGenAiChatModel'),
+        r'googleGenAiChatModel',
+      );
     } finally {
       this._$arguments.remove(r'googleGenAiChatModel');
     }

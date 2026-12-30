@@ -44,8 +44,10 @@ class _$McpClientConfigurationConfiguration extends _i3.McpClientConfiguration {
 
   @override
   _i4.McpClientHandlerRegistry mcpClientHandlerRegistry() =>
-      (this._$beanFactory.getBeanByName(r'mcpClientHandlerRegistry')
-          as _i4.McpClientHandlerRegistry);
+      _i1.BeanNotOfRequiredTypeException.cast<_i4.McpClientHandlerRegistry>(
+        this._$beanFactory.getBeanByName(r'mcpClientHandlerRegistry'),
+        r'mcpClientHandlerRegistry',
+      );
 
   _i4.McpClientHandlerRegistry _$mcpClientHandlerRegistry(
     _i1.DependencyResolver r,
@@ -78,8 +80,10 @@ class _$McpClientConfigurationConfiguration extends _i3.McpClientConfiguration {
       this._$arguments[r'mcpClients'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'mcpClients')
-          as _i5.McpClients);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i5.McpClients>(
+        this._$beanFactory.getBeanByName(r'mcpClients'),
+        r'mcpClients',
+      );
     } finally {
       this._$arguments.remove(r'mcpClients');
     }
@@ -166,8 +170,11 @@ class _$McpClientConfigurationConfiguration extends _i3.McpClientConfiguration {
       this._$arguments[r'mcpToolCallbacks'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'mcpToolCallbacks')
-          as _i8.McpToolCallbackProvider);
+      return _i1
+          .BeanNotOfRequiredTypeException.cast<_i8.McpToolCallbackProvider>(
+        this._$beanFactory.getBeanByName(r'mcpToolCallbacks'),
+        r'mcpToolCallbacks',
+      );
     } finally {
       this._$arguments.remove(r'mcpToolCallbacks');
     }

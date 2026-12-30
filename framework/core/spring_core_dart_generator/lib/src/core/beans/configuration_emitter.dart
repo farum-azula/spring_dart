@@ -144,7 +144,12 @@ extension _ConfigurationEmitter on ModuleEmitter {
                   ),
                 ],
               )
-        : bean.asA(returnType);
+        : _containerBean(
+            bean,
+            method.beanName,
+            method.returnType,
+            element,
+          );
     final hasParameters = method.parameters.isNotEmpty;
     final key = _str(method.beanName);
     final store = refer('this')

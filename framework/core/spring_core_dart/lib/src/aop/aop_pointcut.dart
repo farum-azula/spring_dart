@@ -927,6 +927,18 @@ final class _PointcutParser {
     );
   }
 
+  // The types whose values belong to no other class, with values of each. A
+  // number is any of the three: on the web `1.0` is an `int` and `1` a
+  // `double`, and the build answers for the web too.
+  static const _numbers = <Object>[0, 0.5];
+  static const _valuesOfClosedTypes = <String, List<Object>>{
+    'bool': [false],
+    'double': _numbers,
+    'int': _numbers,
+    'num': _numbers,
+    'String': [''],
+  };
+
   // `args(String, ..)`, `args(id, ..)`: declared parameter types are
   // checked statically; bound arguments are checked (and bound) per call.
   _Node _args(String body) {
@@ -949,10 +961,26 @@ final class _PointcutParser {
         !pattern.contains('*') && typeTests.containsKey(pattern);
     bool declaredMatch(_Static c, String pattern, int index) =>
         wildcardMatch(pattern, types(c)[index]);
+    // Whether an argument declared as a type of the core library that no
+    // class can extend may pass [accepts]: a `String` is no `Order`. Of
+    // another type it may, a class can implement anything.
+    bool mayPass(
+      _Static c,
+      int index,
+      bool Function(Object? value) accepts,
+    ) {
+      final values = _valuesOfClosedTypes[types(c)[index]];
+      return values == null || accepts(null) || values.any(accepts);
+    }
+
     bool test(_Static c) =>
         _matchArgs(items, types(c).length, 0, 0, (item, index) {
-          if (item case final String pattern) {
-            return declaredMatch(c, pattern, index) || testable(pattern);
+          switch (item) {
+            case final String pattern:
+              return declaredMatch(c, pattern, index) ||
+                  testable(pattern) && mayPass(c, index, typeTests[pattern]!);
+            case (_, final AdviceBinding binding):
+              return mayPass(c, index, binding.accepts);
           }
           return true;
         });

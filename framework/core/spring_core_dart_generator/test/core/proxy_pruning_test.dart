@@ -9,6 +9,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _main = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -111,16 +112,13 @@ class MixedOrders {
 ''';
 
 Future<String> _build(String beans) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {'pkg|bin/main.dart': _main, 'pkg|lib/src/beans.dart': beans},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);
@@ -158,16 +156,13 @@ class Labelled {
 ''';
 
 Future<String> _app() async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {'pkg|bin/main.dart': _main, 'pkg|lib/src/beans.dart': _beans},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);
@@ -510,11 +505,7 @@ class Orders {
 ''';
 
     Future<String> module({required bool application}) async {
-      final readerWriter = TestReaderWriter(
-        rootPackage: 'pkg',
-        flattenOutput: true,
-      );
-      await readerWriter.testing.loadIsolateSources();
+      final readerWriter = await packageSources();
       final result = await testBuilder(
         SpringBuilder(generations: packageGenerations),
         {
@@ -530,6 +521,7 @@ class Orders {
         },
         rootPackage: 'pkg',
         readerWriter: readerWriter,
+        resolvers: packageResolvers(),
         flattenOutput: true,
       );
       expect(result.errors, isEmpty);
@@ -547,11 +539,7 @@ class Orders {
 
     test('a registrar a nested module imports: pruned proxies carry the '
         'known advisors', () async {
-      final readerWriter = TestReaderWriter(
-        rootPackage: 'pkg',
-        flattenOutput: true,
-      );
-      await readerWriter.testing.loadIsolateSources();
+      final readerWriter = await packageSources();
       final result = await testBuilder(
         SpringBuilder(generations: packageGenerations),
         {
@@ -576,6 +564,7 @@ class Guards {}
         },
         rootPackage: 'pkg',
         readerWriter: readerWriter,
+        resolvers: packageResolvers(),
         flattenOutput: true,
       );
       expect(result.errors, isEmpty);

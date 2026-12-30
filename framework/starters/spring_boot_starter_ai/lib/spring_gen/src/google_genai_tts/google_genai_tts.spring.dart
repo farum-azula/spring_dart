@@ -199,8 +199,12 @@ class _$GoogleGenAiTextToSpeechConfigurationConfiguration
       this._$arguments[r'googleGenAiTextToSpeechModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'googleGenAiTextToSpeechModel')
-          as _i13.GoogleGenAiTextToSpeechModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<
+        _i13.GoogleGenAiTextToSpeechModel
+      >(
+        this._$beanFactory.getBeanByName(r'googleGenAiTextToSpeechModel'),
+        r'googleGenAiTextToSpeechModel',
+      );
     } finally {
       this._$arguments.remove(r'googleGenAiTextToSpeechModel');
     }

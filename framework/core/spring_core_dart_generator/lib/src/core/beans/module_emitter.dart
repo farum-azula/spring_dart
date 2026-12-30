@@ -3031,13 +3031,7 @@ class ModuleEmitter {
         } else {
           final owner = creation.isStatic
               ? _type(creation.ownerType, bean.element)
-              : refer('r')
-                    .property('dependency')
-                    .call(
-                      [],
-                      {'qualifier': _str(creation.ownerName)},
-                      [_type(creation.ownerType, bean.element)],
-                    );
+              : _beanMethodOwner(creation, bean.element);
           call = owner.property(creation.methodName).call(positional, named);
         }
         // The bean type was inferred from the method body: more specific
@@ -3076,6 +3070,72 @@ class ModuleEmitter {
               [_type(bean.type, bean.element)],
             );
     }
+  }
+
+  // The bean a `@Bean` method is called on. One that is only its interfaces
+  // outside the container is found by one of them, and the method is called
+  // on what stands behind it, when no advice applies to the method:
+  //
+  //   (AopUtils.getInvocationTarget(
+  //     r.dependency<SessionApi>(qualifier: 'session'),
+  //     'ticket',
+  //     takesTheCall: (object) => object is Session,
+  //   ) as Session).ticket()
+  Expression _beanMethodOwner(BeanMethodCreation creation, Element element) {
+    Expression dependency(InterfaceType type) =>
+        refer('r')
+            .property('dependency')
+            .call(
+              [],
+              {'qualifier': _str(creation.ownerName)},
+              [_type(type, element)],
+            );
+    final interfaces = _interfacesOutside(creation.ownerName);
+    if (interfaces == null) {
+      return dependency(creation.ownerType);
+    }
+    final ownerType = _type(creation.ownerType, element);
+    return _spring('AopUtils')
+        .property('getInvocationTarget')
+        .call(
+          [dependency(interfaces.first), _str(creation.methodName)],
+          {
+            'takesTheCall': Method(
+              (m) => m
+                ..requiredParameters.add(Parameter((p) => p.name = 'object'))
+                ..lambda = true
+                ..body = refer('object').isA(ownerType).code,
+            ).closure,
+          },
+        )
+        .asA(ownerType);
+  }
+
+  // What the bean [name] of the module is outside the container when it may
+  // not be its class ([BeanModel.interfacesOutside]).
+  List<InterfaceType>? _interfacesOutside(String name) => _module.beans
+      .where((bean) => bean.name == name)
+      .firstOrNull
+      ?.interfacesOutside;
+
+  // [bean], which the container gives for [name], as the [wanted] type: with
+  // an error of the container when the bean is only its interfaces outside,
+  // and none of them is one.
+  Expression _containerBean(
+    Expression bean,
+    String name,
+    DartType wanted,
+    Element element,
+  ) {
+    final type = _anyType(wanted, element);
+    final interfaces = _interfacesOutside(name);
+    final typeSystem = element.library!.typeSystem;
+    return interfaces == null ||
+            interfaces.any((outside) => typeSystem.isSubtypeOf(outside, wanted))
+        ? bean.asA(type)
+        : _spring('BeanNotOfRequiredTypeException')
+              .property('cast')
+              .call([bean, _str(name)], {}, [type]);
   }
 
   // Splits arguments into positional and named resolver calls.

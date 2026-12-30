@@ -1,3 +1,4 @@
+import 'package:spring_core_dart/src/aop/proxy.dart' show Advised, AopUtils;
 import 'package:spring_core_dart/src/beans/factory_bean.dart';
 import 'package:spring_core_dart/src/core/nested_exception.dart';
 
@@ -504,15 +505,50 @@ class BeanIsNotAFactoryException extends BeanNotOfRequiredTypeException {
 /// }
 /// ```
 class BeanNotOfRequiredTypeException extends BeansException {
-  /// [beanName] is an [actualType], not a [requiredType].
+  /// [beanName] is an [actualType], not a [requiredType]; [hint] says why
+  /// and what to change.
   BeanNotOfRequiredTypeException(
     this.beanName,
     this.requiredType,
-    this.actualType,
-  ) : super(
-        "Bean '$beanName' is expected to be of type $requiredType but was "
-        'actually of type $actualType.',
-      );
+    this.actualType, {
+    String hint = '',
+  }) : super(
+         "Bean '$beanName' is expected to be of type $requiredType but was "
+         'actually of type $actualType.$hint',
+       );
+
+  /// [bean] as a [T], or this exception, which says when the bean is a [T]
+  /// behind a proxy of its interfaces only.
+  ///
+  /// The generated code reads with it what the container gives for a call of
+  /// a `@Bean` or `@Lookup` method.
+  ///
+  /// ```dart
+  /// BeanNotOfRequiredTypeException.cast<Session>(
+  ///   beanFactory.getBeanByName('session'),
+  ///   'session',
+  /// );
+  /// ```
+  static T cast<T>(Object? bean, String beanName) {
+    if (bean case final T typed) {
+      return typed;
+    }
+    final behindInterfaces =
+        bean is Object && bean is! T && _behindInterfaces(bean) is T;
+    throw BeanNotOfRequiredTypeException(
+      beanName,
+      T,
+      bean.runtimeType,
+      hint: behindInterfaces
+          ? ' That is a proxy of the interfaces of $T only: ask for one of '
+                'them, or let the proxy be the class (declare $T without '
+                'final or sealed, and build without aop_proxies: interfaces).'
+          : '',
+    );
+  }
+
+  static Object? _behindInterfaces(Object bean) =>
+      bean is Advised ? AopUtils.getTarget(bean) : null;
 
   /// The bean (or resolvable dependency) that was looked up.
   final String beanName;

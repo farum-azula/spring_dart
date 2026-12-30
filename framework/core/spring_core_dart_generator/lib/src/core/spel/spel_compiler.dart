@@ -98,13 +98,18 @@ import 'package:spring_core_dart_generator/src/core/builder/closest_name.dart';
 /// ```
 final class SpelBinding {
   /// A value of [type] read by [read].
-  const SpelBinding(this.type, this.read);
+  const SpelBinding(this.type, this.read, {this.interfaces = const []});
 
   /// The static type of the value.
   final DartType type;
 
   /// The code that reads the value.
   final Expression read;
+
+  /// The same value as each of its interfaces, when it may be a proxy that
+  /// is only them: a member one of them declares, with the type it has in
+  /// [type], is read through that one.
+  final List<SpelBinding> interfaces;
 }
 
 /// An extension of what an expression sees (Spring Data's
@@ -678,7 +683,10 @@ final class _Compiler {
   _Value? _compound(ast.CompoundExpression node, _Context context) {
     final scoped = _Context(context.root, context.active, context.active);
     final first = node.children.first;
-    var value = _extensionNamed(first, scoped) ?? _compile(first, scoped);
+    var value =
+        _extensionNamed(first, scoped) ??
+        _beanAsInterface(first, node.children.elementAtOrNull(1)) ??
+        _compile(first, scoped);
     for (final child in node.children.skip(1)) {
       if (value == null) {
         return null;
@@ -691,6 +699,36 @@ final class _Compiler {
       value = _compile(child, scoped.withActive(value));
     }
     return value;
+  }
+
+  // `@rooms` of `@rooms.isOpen()`, as the interface that declares `isOpen`,
+  // for a bean that may be a proxy of its interfaces
+  // ([SpelBinding.interfaces]); `null` for every other step.
+  _Value? _beanAsInterface(ast.SpelNode node, ast.SpelNode? member) {
+    if (node is! ast.BeanReference || node.factory) {
+      return null;
+    }
+    final binding = scope.beans?.call(node.name);
+    if (binding == null || binding.interfaces.isEmpty) {
+      return null;
+    }
+    DartType? typeOf(DartType type) => switch (member) {
+      ast.PropertyOrFieldReference(:final name) =>
+        type is InterfaceType ? type.lookUpGetter(name, library)?.type : null,
+      ast.MethodReference(:final name) =>
+        type is InterfaceType ? type.lookUpMethod(name, library)?.type : null,
+      _ => null,
+    };
+    final wanted = typeOf(binding.type);
+    if (wanted == null) {
+      return null;
+    }
+    for (final interface in binding.interfaces) {
+      if (typeOf(interface.type) == wanted) {
+        return _bound(interface);
+      }
+    }
+    return null;
   }
 
   // `security` of `security.principal`: the extension of that id, whose

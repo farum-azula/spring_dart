@@ -201,8 +201,12 @@ class _$GoogleGenAiTranscriptionConfigurationConfiguration
       this._$arguments[r'googleGenAiTranscriptionModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'googleGenAiTranscriptionModel')
-          as _i13.GoogleGenAiTranscriptionModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<
+        _i13.GoogleGenAiTranscriptionModel
+      >(
+        this._$beanFactory.getBeanByName(r'googleGenAiTranscriptionModel'),
+        r'googleGenAiTranscriptionModel',
+      );
     } finally {
       this._$arguments.remove(r'googleGenAiTranscriptionModel');
     }

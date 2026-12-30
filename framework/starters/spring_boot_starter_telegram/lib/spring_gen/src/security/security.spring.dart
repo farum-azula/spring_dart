@@ -64,8 +64,11 @@ class _$TelegramSecurityConfigurationConfiguration
       this._$arguments[r'telegramSecurityInterceptor'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramSecurityInterceptor')
-          as _i3.TelegramSecurityInterceptor);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i3.TelegramSecurityInterceptor>(
+        this._$beanFactory.getBeanByName(r'telegramSecurityInterceptor'),
+        r'telegramSecurityInterceptor',
+      );
     } finally {
       this._$arguments.remove(r'telegramSecurityInterceptor');
     }
@@ -97,8 +100,10 @@ class _$TelegramSecurityConfigurationConfiguration
 
   @override
   _i7.BotSecurityArgumentResolver botSecurityArgumentResolver() =>
-      (this._$beanFactory.getBeanByName(r'botSecurityArgumentResolver')
-          as _i7.BotSecurityArgumentResolver);
+      _i2.BeanNotOfRequiredTypeException.cast<_i7.BotSecurityArgumentResolver>(
+        this._$beanFactory.getBeanByName(r'botSecurityArgumentResolver'),
+        r'botSecurityArgumentResolver',
+      );
 
   _i7.BotSecurityArgumentResolver _$botSecurityArgumentResolver(
     _i2.DependencyResolver r,
@@ -106,8 +111,10 @@ class _$TelegramSecurityConfigurationConfiguration
 
   @override
   _i3.AccessDeniedAnswer telegramAccessDeniedAnswer() =>
-      (this._$beanFactory.getBeanByName(r'telegramAccessDeniedAnswer')
-          as _i3.AccessDeniedAnswer);
+      _i2.BeanNotOfRequiredTypeException.cast<_i3.AccessDeniedAnswer>(
+        this._$beanFactory.getBeanByName(r'telegramAccessDeniedAnswer'),
+        r'telegramAccessDeniedAnswer',
+      );
 
   _i3.AccessDeniedAnswer _$telegramAccessDeniedAnswer(
     _i2.DependencyResolver r,
@@ -120,9 +127,11 @@ class _$TelegramSecurityConfigurationConfiguration
     final _$args = <Object?>[directory];
     this._$arguments[r'telegramChatAdministratorsPreload'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i8.ChatAdministratorsPreload>(
+        this._$beanFactory.getBeanByName(r'telegramChatAdministratorsPreload'),
         r'telegramChatAdministratorsPreload',
-      ) as _i8.ChatAdministratorsPreload);
+      );
     } finally {
       this._$arguments.remove(r'telegramChatAdministratorsPreload');
     }
@@ -151,9 +160,12 @@ class _$TelegramSecurityConfigurationConfiguration
     final _$args = <Object?>[directory];
     this._$arguments[r'telegramEvaluationContextExtension'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i8.TelegramEvaluationContextExtension
+      >(
+        this._$beanFactory.getBeanByName(r'telegramEvaluationContextExtension'),
         r'telegramEvaluationContextExtension',
-      ) as _i8.TelegramEvaluationContextExtension);
+      );
     } finally {
       this._$arguments.remove(r'telegramEvaluationContextExtension');
     }

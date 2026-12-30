@@ -8,6 +8,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 // JSR-330 Provider<T>, JSR-250 @Resource and scoped proxies.
 
@@ -25,16 +26,13 @@ Future<TestBuilderResult> _build(
   Map<String, Object> sources, {
   ProxyMode proxyMode = ProxyMode.none,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations, proxyMode: proxyMode),
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }
@@ -82,7 +80,7 @@ Future<List<String>> _diagnostics(
   final result = await _build(sources, proxyMode: proxyMode);
   expect(result.errors, isEmpty);
   final output = moduleText(result);
-  return await resolveSources<List<String>>(
+  return await resolvePackageSources<List<String>>(
     {
       for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value,
       ...moduleSources(output),
@@ -99,9 +97,7 @@ Future<List<String>> _diagnostics(
               '${d.diagnosticCode.lowerCaseName}: ${d.message}',
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-    readAllSourcesFromFilesystem: true,
   );
 }
 

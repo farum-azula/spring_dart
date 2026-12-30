@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:spring_core_dart/src/aop/aop_context.dart'
     show callThroughProxyReference;
 import 'package:spring_core_dart/src/aop/proxy.dart'
-    show AopConfigException, AopProxyFactory;
+    show AopConfigException, AopProxyFactory, AopUtils;
+import 'package:spring_core_dart/src/aop/scoped_targets.dart';
 import 'package:spring_core_dart/src/beans/aware.dart';
 import 'package:spring_core_dart/src/beans/bean_definition.dart';
 import 'package:spring_core_dart/src/beans/bean_factory.dart';
@@ -1332,12 +1333,8 @@ class DefaultListableBeanFactory
 
   /// [bean] as [T], or a [BeanNotOfRequiredTypeException] (e.g. when a
   /// post-processor replaced the bean with an unrelated wrapper).
-  static T _castTo<T>(Object bean, String name) {
-    if (bean case final T typed) {
-      return typed;
-    }
-    throw BeanNotOfRequiredTypeException(name, T, bean.runtimeType);
-  }
+  static T _castTo<T>(Object bean, String name) =>
+      BeanNotOfRequiredTypeException.cast(bean, name);
 
   @override
   T getBean<T extends Object>({String? qualifier}) =>
@@ -1853,12 +1850,17 @@ class DefaultListableBeanFactory
         return exposed;
       case _ when definition.hasScopedProxy:
         // One proxy asking the scope on every call (ScopedProxyMode).
-        return _scopedProxies[name] ??= definition.createScopedProxy(
-          () => _scopedInstance(definition),
-        );
+        return _scopedProxies[name] ??= _createScopedProxy(definition);
       case _:
         return _scopedInstance(definition);
     }
+  }
+
+  Object _createScopedProxy(BeanDefinition<Object> definition) {
+    Object current() => _scopedInstance(definition);
+    final proxy = definition.createScopedProxy(current);
+    rememberScopedTarget(proxy, current);
+    return proxy;
   }
 
   // No bean of [type]; the error says when a bean of that class is proxied
@@ -2228,7 +2230,11 @@ class DefaultListableBeanFactory
       // A returned Future is not awaited in this synchronous API:
       // it is logged by _guardDestruction (see destroySingletonsAsync).
       // ignore: discarded_futures
-      _destroyBean(definition, raw ?? existingBean, existingBean);
+      _destroyBean(
+        definition,
+        raw ?? AopUtils.getTarget(existingBean),
+        existingBean,
+      );
       return;
     }
     final name = '${existingBean.runtimeType}';

@@ -231,8 +231,11 @@ class _$OpenAiAudioSpeechConfigurationConfiguration
       this._$arguments[r'openAiSdkAudioSpeechModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'openAiSdkAudioSpeechModel')
-          as _i15.OpenAiAudioSpeechModel);
+      return _i1
+          .BeanNotOfRequiredTypeException.cast<_i15.OpenAiAudioSpeechModel>(
+        this._$beanFactory.getBeanByName(r'openAiSdkAudioSpeechModel'),
+        r'openAiSdkAudioSpeechModel',
+      );
     } finally {
       this._$arguments.remove(r'openAiSdkAudioSpeechModel');
     }

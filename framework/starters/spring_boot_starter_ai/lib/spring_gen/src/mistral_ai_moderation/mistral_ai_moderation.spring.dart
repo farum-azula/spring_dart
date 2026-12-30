@@ -188,8 +188,11 @@ class _$MistralAiModerationConfigurationConfiguration
       this._$arguments[r'mistralAiModerationModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'mistralAiModerationModel')
-          as _i13.MistralAiModerationModel);
+      return _i1
+          .BeanNotOfRequiredTypeException.cast<_i13.MistralAiModerationModel>(
+        this._$beanFactory.getBeanByName(r'mistralAiModerationModel'),
+        r'mistralAiModerationModel',
+      );
     } finally {
       this._$arguments.remove(r'mistralAiModerationModel');
     }

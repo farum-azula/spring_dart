@@ -315,9 +315,12 @@ class _$OpenAiAudioTranscriptionConfigurationConfiguration
       this._$arguments[r'openAiSdkAudioTranscriptionModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i1.BeanNotOfRequiredTypeException.cast<
+        _i13.OpenAiAudioTranscriptionModel
+      >(
+        this._$beanFactory.getBeanByName(r'openAiSdkAudioTranscriptionModel'),
         r'openAiSdkAudioTranscriptionModel',
-      ) as _i13.OpenAiAudioTranscriptionModel);
+      );
     } finally {
       this._$arguments.remove(r'openAiSdkAudioTranscriptionModel');
     }

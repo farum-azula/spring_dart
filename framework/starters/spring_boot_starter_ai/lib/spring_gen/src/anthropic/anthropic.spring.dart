@@ -209,8 +209,10 @@ class _$AnthropicConfigurationConfiguration extends _i6.AnthropicConfiguration {
       this._$arguments[r'anthropicChatModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'anthropicChatModel')
-          as _i13.AnthropicChatModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i13.AnthropicChatModel>(
+        this._$beanFactory.getBeanByName(r'anthropicChatModel'),
+        r'anthropicChatModel',
+      );
     } finally {
       this._$arguments.remove(r'anthropicChatModel');
     }

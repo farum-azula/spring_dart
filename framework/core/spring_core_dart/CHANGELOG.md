@@ -1,3 +1,11 @@
+## Unreleased
+
+- **Fixed:** a method called by its description (an event listener, a handler, a scheduled task) is no longer taken for a call of the bean to itself when the bean has a subclass proxy: its advice runs.
+- **Fixed:** a described method or an event listener of a bean behind `ScopedProxyMode.interfaces` is called on the current instance. It failed with a type error.
+- **Fixed:** a prototype with advice whose proxy is only its interfaces can be given back with `destroyBean`.
+- **Changed:** a bean that is only its interfaces outside the container fails a call that needs its class (one `@Bean` method calling another, a `@Lookup` method that names the bean, `getBean` by name) with a `BeanNotOfRequiredTypeException` that says so and what to change, not with a failed cast. The generated code asks with the new `BeanNotOfRequiredTypeException.cast`.
+- **Changed:** a pointcut whose `args(...)` cannot match a declared `String`, `bool` or number parameter (`args(order)` of an `Order` and a `String id`) is no match for the method, so the build no longer refuses it as advice that may be lost.
+
 ## 0.12.7
 
 - **Added:** `utf8Lines(bytes)`, the lines of a UTF-8 file decoded as they are asked for: a file of megabytes is read with pauses, not in one stall.
