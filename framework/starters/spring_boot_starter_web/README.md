@@ -255,8 +255,9 @@ So `@RequestParam(name = "sort", required = false) String sort` is
 String lang = 'en'`.
 
 `@Valid()` uses the application's `Validator` bean. With several
-`Validator` beans and none of them `@Primary`, no validator is chosen and
-`@Valid()` bodies are not checked, without a warning.
+`Validator` beans and none of them `@Primary()`, it uses the
+`BeanValidator`, which checks the constraint annotations. An application
+with `@Valid()` arguments and no validator at all does not start.
 
 ### Results
 

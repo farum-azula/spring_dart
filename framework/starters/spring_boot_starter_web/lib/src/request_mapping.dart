@@ -116,8 +116,9 @@ final class RequestMappingHandlerMapping
   /// `@CrossOrigin` apply.
   final CorsConfigurationSource? corsConfigurationSource;
 
-  /// Checks `@Valid()` arguments; `null` when the application has no
-  /// unique `Validator`, and then `@Valid()` checks nothing.
+  /// Checks `@Valid()` and `@Validated()` arguments; `null` when the
+  /// application has none, and then a handler with such an argument is a
+  /// problem of the start.
   final Validator? validator;
 
   /// The `HandlerExceptionResolver` beans, in `@Order`; asked for an error
@@ -686,6 +687,7 @@ final class RequestMappingHandlerMapping
           return _convert([value], parameter, key);
         });
       case RequestBody():
+        _checkValidator(parameter, problems);
         return _Binder(
           parameter,
           (call) => _readBody(call, parameter),
@@ -693,6 +695,7 @@ final class RequestMappingHandlerMapping
         );
       case final RequestPart part:
         final key = part.name ?? parameter.name;
+        _checkValidator(parameter, problems);
         return _Binder(
           parameter,
           (call) => _requestPart(call, parameter, key),
@@ -1195,12 +1198,56 @@ final class RequestMappingHandlerMapping
   static bool _validates(MethodParameter parameter) =>
       parameter.has<Valid>() || parameter.has<Validated>();
 
-  void _validate(Object value, MethodParameter parameter) {
-    final validator = this.validator;
-    if (validator == null) {
+  void _checkValidator(MethodParameter parameter, List<String> problems) {
+    if (validator == null && _validates(parameter)) {
+      problems.add(
+        '${parameter.handler.description}: parameter ${parameter.name} is to '
+        'be validated, and the application has no validator: declare a '
+        'Validator bean, or do not exclude ValidationAutoConfiguration',
+      );
+    }
+  }
+
+  void _validate(Object value, MethodParameter parameter) =>
+      _validateNamed(value, parameter.name, parameter);
+
+  // A collection is looked into only when the validator has no rules for it
+  // as a whole.
+  void _validateNamed(Object value, String name, MethodParameter parameter) {
+    final validator = this.validator!;
+    if (validator.supports(value)) {
+      _validateSupported(value, name, parameter);
       return;
     }
-    final result = BeanPropertyBindingResult(value, parameter.name);
+    switch (value) {
+      case Map<Object?, Object?>():
+        for (final MapEntry(:key, value: element) in value.entries) {
+          if (element != null) {
+            _validateNamed(element, '$name[$key]', parameter);
+          }
+        }
+      case Iterable<Object?>():
+        for (final (index, element) in value.indexed) {
+          if (element != null) {
+            _validateNamed(element, '$name[$index]', parameter);
+          }
+        }
+      default:
+        throw StateError(
+          '${parameter.handler.description}: parameter ${parameter.name} is '
+          'to be validated, and ${validator.runtimeType} has no rules for a '
+          '${value.runtimeType}',
+        );
+    }
+  }
+
+  void _validateSupported(
+    Object value,
+    String name,
+    MethodParameter parameter,
+  ) {
+    final validator = this.validator!;
+    final result = BeanPropertyBindingResult(value, name);
     final groups = parameter.annotation<Validated>()?.value ?? const <Type>[];
     if (groups.isNotEmpty && validator is SmartValidator) {
       validator.validateWithGroups(value, result, groups);

@@ -1,5 +1,6 @@
 # The generator writes the example's application (example/spring_gen/example.spring.dart),
-# the controllers the tests start (test/app/; test/query_app/ for QUERY and
+# the controllers the tests start (test/app/; test/query_app/ for QUERY,
+# test/validated_app/ for the validator @Valid() uses and
 # test/versioned_app/ for API versions, which need versioning on) and, with
 # `spring_properties`, the binding of the typed properties (lib/src/config/);
 # the rest of the package is written by hand.
@@ -7,7 +8,7 @@ targets:
   $default:
     builders:
       spring_core_dart_generator:spring_core_dart:
-        generate_for: [example/**, test/app/**, test/query_app/**, test/versioned_app/**]
+        generate_for: [example/**, test/app/**, test/query_app/**, test/validated_app/**, test/versioned_app/**]
       spring_core_dart_generator:spring_properties:
         enabled: true
         generate_for: [lib/src/config/**]
