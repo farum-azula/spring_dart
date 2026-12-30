@@ -59,8 +59,11 @@ class _$TelegramRateLimitConfigurationConfiguration
       this._$arguments[r'telegramRateLimitInterceptor'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramRateLimitInterceptor')
-          as _i3.BotRateLimitInterceptor);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i3.BotRateLimitInterceptor>(
+        this._$beanFactory.getBeanByName(r'telegramRateLimitInterceptor'),
+        r'telegramRateLimitInterceptor',
+      );
     } finally {
       this._$arguments.remove(r'telegramRateLimitInterceptor');
     }

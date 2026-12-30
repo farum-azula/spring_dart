@@ -216,8 +216,10 @@ class _$OllamaDecisionConfigurationConfiguration
       this._$arguments[r'ollamaDecisionModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'ollamaDecisionModel')
-          as _i14.OllamaDecisionModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i14.OllamaDecisionModel>(
+        this._$beanFactory.getBeanByName(r'ollamaDecisionModel'),
+        r'ollamaDecisionModel',
+      );
     } finally {
       this._$arguments.remove(r'ollamaDecisionModel');
     }

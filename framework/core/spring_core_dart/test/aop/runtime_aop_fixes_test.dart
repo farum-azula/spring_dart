@@ -644,6 +644,37 @@ void main() {
       );
     });
 
+    test('args leaves out a member whose declared type no value of the bound '
+        'type can have', () {
+      bool bound(String expression, AdviceBinding type) =>
+          matches(expression, add, bindings: {'value': type});
+      expect(bound('args(value, ..)', binding<int>('int')), isTrue);
+      expect(bound('args(value, ..)', binding<num>('num')), isTrue);
+      expect(
+        bound('args(value, ..)', binding<Comparable<num>>('Comparable')),
+        isTrue,
+      );
+      // On the web `1` is a `double` too: one answer for every platform.
+      expect(bound('args(value, ..)', binding<double>('double')), isTrue);
+      expect(bound('args(value, ..)', binding<String>('String')), isFalse);
+      expect(bound('args(value, ..)', binding<Counter>('Counter')), isFalse);
+      expect(bound('!args(value, ..)', binding<Counter>('Counter')), isTrue);
+      expect(
+        bound('args(value, ..)', binding<Counter?>('Counter')),
+        isTrue,
+        reason: 'the argument of a nullable parameter may be null',
+      );
+      expect(
+        matches(
+          'args(value)',
+          echo,
+          bindings: {'value': binding<Counter>('Counter')},
+        ),
+        isTrue,
+        reason: 'an Object may be a Counter',
+      );
+    });
+
     test('args binds arguments and checks their runtime type', () {
       final calc = proxy([
         advice(

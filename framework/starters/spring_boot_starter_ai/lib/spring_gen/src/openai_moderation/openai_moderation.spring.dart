@@ -213,8 +213,11 @@ class _$OpenAiModerationConfigurationConfiguration
       this._$arguments[r'openAiSdkModerationModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'openAiSdkModerationModel')
-          as _i14.OpenAiModerationModel);
+      return _i1
+          .BeanNotOfRequiredTypeException.cast<_i14.OpenAiModerationModel>(
+        this._$beanFactory.getBeanByName(r'openAiSdkModerationModel'),
+        r'openAiSdkModerationModel',
+      );
     } finally {
       this._$arguments.remove(r'openAiSdkModerationModel');
     }

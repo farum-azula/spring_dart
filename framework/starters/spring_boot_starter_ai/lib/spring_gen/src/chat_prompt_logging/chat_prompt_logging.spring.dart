@@ -27,9 +27,14 @@ class _$ChatPromptLoggingConfigurationConfiguration
   @override
   _i3.ChatModelPromptContentObservationHandler
   chatModelPromptContentObservationHandler() =>
-      (this._$beanFactory.getBeanByName(
+      _i2.BeanNotOfRequiredTypeException.cast<
+        _i3.ChatModelPromptContentObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(
+          r'chatModelPromptContentObservationHandler',
+        ),
         r'chatModelPromptContentObservationHandler',
-      ) as _i3.ChatModelPromptContentObservationHandler);
+      );
 
   _i3.ChatModelPromptContentObservationHandler
   _$chatModelPromptContentObservationHandler(_i2.DependencyResolver r) =>

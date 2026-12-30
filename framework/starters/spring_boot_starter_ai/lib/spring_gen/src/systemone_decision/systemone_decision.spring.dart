@@ -190,8 +190,11 @@ class _$SystemOneConfigurationConfiguration extends _i6.SystemOneConfiguration {
       this._$arguments[r'systemOneDecisionModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'systemOneDecisionModel')
-          as _i12.SystemOneDecisionModel);
+      return _i1
+          .BeanNotOfRequiredTypeException.cast<_i12.SystemOneDecisionModel>(
+        this._$beanFactory.getBeanByName(r'systemOneDecisionModel'),
+        r'systemOneDecisionModel',
+      );
     } finally {
       this._$arguments.remove(r'systemOneDecisionModel');
     }

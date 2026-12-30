@@ -49,8 +49,10 @@ class _$TelegramWebhookConfigurationConfiguration
     final _$args = <Object?>[client, properties, handler, beanFactory];
     this._$arguments[r'webhookUpdateSource'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'webhookUpdateSource')
-          as _i3.WebhookUpdateSource);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i3.WebhookUpdateSource>(
+        this._$beanFactory.getBeanByName(r'webhookUpdateSource'),
+        r'webhookUpdateSource',
+      );
     } finally {
       this._$arguments.remove(r'webhookUpdateSource');
     }
@@ -85,8 +87,10 @@ class _$TelegramWebhookConfigurationConfiguration
     final _$args = <Object?>[client, handler, dispatcher, source, properties];
     this._$arguments[r'telegramBotRunner'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramBotRunner')
-          as _i7.TelegramBotRunner);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i7.TelegramBotRunner>(
+        this._$beanFactory.getBeanByName(r'telegramBotRunner'),
+        r'telegramBotRunner',
+      );
     } finally {
       this._$arguments.remove(r'telegramBotRunner');
     }

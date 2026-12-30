@@ -1,3 +1,5 @@
+import 'package:spring_core_dart/src/aop/aop_context.dart'
+    show enterDescribedCall, leaveDescribedCall;
 import 'package:spring_core_dart/src/aop/proxy.dart';
 import 'package:spring_core_dart/src/context/annotations.dart';
 import 'package:spring_core_dart/src/context/event/application_event.dart';
@@ -281,17 +283,25 @@ final class EventListenerMethod<T extends Object> {
   /// A proxy that implements only the bean's interfaces, so is no [T], is
   /// unwrapped to what it holds, when it advises nothing of the method
   /// named [methodName]; when it does, an `AopConfigException` is thrown,
-  /// and no advice is skipped (see `AopUtils.getInvocationTarget`).
-  Object? invoke(Object bean, Object event) => _invoke(
-    bean is T
+  /// and no advice is skipped (see `AopUtils.getInvocationTarget`). The
+  /// advice runs also when [bean] itself published the event.
+  Object? invoke(Object bean, Object event) {
+    final receiver = bean is T
         ? bean
         : AopUtils.getInvocationTarget(
             bean,
             methodName,
             takesTheCall: (object) => object is T,
-          ) as T,
-    event,
-  );
+          ) as T;
+    if (!enterDescribedCall(receiver, methodName)) {
+      return _invoke(receiver, event);
+    }
+    try {
+      return _invoke(receiver, event);
+    } finally {
+      leaveDescribedCall(receiver);
+    }
+  }
 
   @override
   String toString() => 'EventListenerMethod($id)';

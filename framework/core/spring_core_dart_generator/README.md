@@ -1178,9 +1178,15 @@ Among the checks:
   Notes.purge, which is called by its description (@Handles), but the
   advice would never run: the proxy of Notes is only its interfaces, none
   of them declares purge, and such a call goes to the bean itself.`).
-  Whatever else advises such a method (an annotation on a base class of
-  the bean, an advisor bean with a pointcut of its own) stops the start
-  instead. The generated factory of the proxy lists those methods
+  A member nothing calls by a description (a method, a getter, a setter)
+  could only be called past the proxy, so an advice annotation on it, and
+  a pointcut that matches no member the interfaces declare, is an error
+  too, and so is any advice annotation on a class no proxy can be made of
+  (a `final` class without an interface) and on its methods. Whatever else
+  advises such a member (an annotation on a base class of the bean, an
+  advisor bean with a pointcut of its own) stops the start instead. The
+  generated factory of the proxy lists the members that are called by
+  their description or that an annotation advises
   (`AopProxyFactory.unproxied`).
 - **SpEL of annotations.** The expressions of the cache and method
   security annotations of a proxied bean, the `#{...}` key of

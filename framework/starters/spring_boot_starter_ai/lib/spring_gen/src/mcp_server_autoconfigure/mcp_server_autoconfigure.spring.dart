@@ -149,8 +149,11 @@ class _$McpServerConfigurationConfiguration extends _i5.McpServerConfiguration {
     final _$args = <Object?>[server, properties, streamable, modern];
     this._$arguments[r'mcpHttpServerTransport'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'mcpHttpServerTransport')
-          as _i3.McpHttpServerTransport);
+      return _i1
+          .BeanNotOfRequiredTypeException.cast<_i3.McpHttpServerTransport>(
+        this._$beanFactory.getBeanByName(r'mcpHttpServerTransport'),
+        r'mcpHttpServerTransport',
+      );
     } finally {
       this._$arguments.remove(r'mcpHttpServerTransport');
     }

@@ -36,8 +36,11 @@ class _$TelegramObservationConfigurationConfiguration
     final _$args = <Object?>[registry];
     this._$arguments[r'telegramUpdateObservation'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramUpdateObservation')
-          as _i3.TelegramUpdateObservation);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i3.TelegramUpdateObservation>(
+        this._$beanFactory.getBeanByName(r'telegramUpdateObservation'),
+        r'telegramUpdateObservation',
+      );
     } finally {
       this._$arguments.remove(r'telegramUpdateObservation');
     }
@@ -64,8 +67,11 @@ class _$TelegramObservationConfigurationConfiguration
     final _$args = <Object?>[registry];
     this._$arguments[r'telegramApiObservation'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramApiObservation')
-          as _i3.TelegramApiObservation);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i3.TelegramApiObservation>(
+        this._$beanFactory.getBeanByName(r'telegramApiObservation'),
+        r'telegramApiObservation',
+      );
     } finally {
       this._$arguments.remove(r'telegramApiObservation');
     }

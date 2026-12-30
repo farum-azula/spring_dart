@@ -194,8 +194,10 @@ class _$MistralAiConfigurationConfiguration extends _i6.MistralAiConfiguration {
       this._$arguments[r'mistralAiChatModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'mistralAiChatModel')
-          as _i13.MistralAiChatModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i13.MistralAiChatModel>(
+        this._$beanFactory.getBeanByName(r'mistralAiChatModel'),
+        r'mistralAiChatModel',
+      );
     } finally {
       this._$arguments.remove(r'mistralAiChatModel');
     }

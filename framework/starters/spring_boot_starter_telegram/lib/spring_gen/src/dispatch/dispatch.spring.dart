@@ -92,8 +92,11 @@ class _$TelegramBotConfigurationConfiguration
       this._$arguments[r'telegramMessageHandler'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramMessageHandler')
-          as _i3.TelegramMessageHandler);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i3.TelegramMessageHandler>(
+        this._$beanFactory.getBeanByName(r'telegramMessageHandler'),
+        r'telegramMessageHandler',
+      );
     } finally {
       this._$arguments.remove(r'telegramMessageHandler');
     }

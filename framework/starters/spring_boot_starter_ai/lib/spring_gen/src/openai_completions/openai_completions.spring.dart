@@ -59,8 +59,10 @@ class _$OpenAiCompletionsConfigurationConfiguration
       this._$arguments[r'openAiChatModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'openAiChatModel')
-          as _i3.OpenAiChatModel);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i3.OpenAiChatModel>(
+        this._$beanFactory.getBeanByName(r'openAiChatModel'),
+        r'openAiChatModel',
+      );
     } finally {
       this._$arguments.remove(r'openAiChatModel');
     }

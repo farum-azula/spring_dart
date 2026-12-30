@@ -167,8 +167,10 @@ class _$ChatClientConfigurationConfiguration
       this._$arguments[r'toolCallingAdvisor'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'toolCallingAdvisor')
-          as _i6.ToolCallingAdvisor);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i6.ToolCallingAdvisor>(
+        this._$beanFactory.getBeanByName(r'toolCallingAdvisor'),
+        r'toolCallingAdvisor',
+      );
     } finally {
       this._$arguments.remove(r'toolCallingAdvisor');
     }
@@ -272,9 +274,12 @@ class _$ChatObservationConfigurationConfiguration
     final _$args = <Object?>[meterRegistry];
     this._$arguments[r'chatModelMeterObservationHandler'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i14.ChatModelMeterObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(r'chatModelMeterObservationHandler'),
         r'chatModelMeterObservationHandler',
-      ) as _i14.ChatModelMeterObservationHandler);
+      );
     } finally {
       this._$arguments.remove(r'chatModelMeterObservationHandler');
     }
@@ -311,9 +316,14 @@ class _$EmbeddingObservationConfigurationConfiguration
     final _$args = <Object?>[meterRegistry];
     this._$arguments[r'embeddingModelMeterObservationHandler'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i16.EmbeddingModelMeterObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(
+          r'embeddingModelMeterObservationHandler',
+        ),
         r'embeddingModelMeterObservationHandler',
-      ) as _i16.EmbeddingModelMeterObservationHandler);
+      );
     } finally {
       this._$arguments.remove(r'embeddingModelMeterObservationHandler');
     }
@@ -352,9 +362,12 @@ class _$ImageObservationConfigurationConfiguration
     final _$args = <Object?>[meterRegistry];
     this._$arguments[r'imageModelMeterObservationHandler'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i17.ImageModelMeterObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(r'imageModelMeterObservationHandler'),
         r'imageModelMeterObservationHandler',
-      ) as _i17.ImageModelMeterObservationHandler);
+      );
     } finally {
       this._$arguments.remove(r'imageModelMeterObservationHandler');
     }
@@ -395,9 +408,14 @@ class _$AudioObservationConfigurationConfiguration
     final _$args = <Object?>[meterRegistry];
     this._$arguments[r'transcriptionModelMeterObservationHandler'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i18.TranscriptionModelMeterObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(
+          r'transcriptionModelMeterObservationHandler',
+        ),
         r'transcriptionModelMeterObservationHandler',
-      ) as _i18.TranscriptionModelMeterObservationHandler);
+      );
     } finally {
       this._$arguments.remove(r'transcriptionModelMeterObservationHandler');
     }
@@ -424,9 +442,14 @@ class _$AudioObservationConfigurationConfiguration
     final _$args = <Object?>[meterRegistry];
     this._$arguments[r'textToSpeechModelMeterObservationHandler'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i19.TextToSpeechModelMeterObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(
+          r'textToSpeechModelMeterObservationHandler',
+        ),
         r'textToSpeechModelMeterObservationHandler',
-      ) as _i19.TextToSpeechModelMeterObservationHandler);
+      );
     } finally {
       this._$arguments.remove(r'textToSpeechModelMeterObservationHandler');
     }
@@ -464,9 +487,14 @@ class _$DecisionObservationConfigurationConfiguration
     final _$args = <Object?>[meterRegistry];
     this._$arguments[r'decisionModelMeterObservationHandler'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(
+      return _i2.BeanNotOfRequiredTypeException.cast<
+        _i20.DecisionModelMeterObservationHandler
+      >(
+        this._$beanFactory.getBeanByName(
+          r'decisionModelMeterObservationHandler',
+        ),
         r'decisionModelMeterObservationHandler',
-      ) as _i20.DecisionModelMeterObservationHandler);
+      );
     } finally {
       this._$arguments.remove(r'decisionModelMeterObservationHandler');
     }
@@ -620,8 +648,14 @@ class _$ToolCallingConfigurationConfiguration
   @override
   _i29.ToolCallingContentObservationFilter
   toolCallingContentObservationFilter() =>
-      (this._$beanFactory.getBeanByName(r'toolCallingContentObservationFilter')
-          as _i29.ToolCallingContentObservationFilter);
+      _i2.BeanNotOfRequiredTypeException.cast<
+        _i29.ToolCallingContentObservationFilter
+      >(
+        this._$beanFactory.getBeanByName(
+          r'toolCallingContentObservationFilter',
+        ),
+        r'toolCallingContentObservationFilter',
+      );
 
   _i29.ToolCallingContentObservationFilter
   _$toolCallingContentObservationFilter(_i2.DependencyResolver r) =>

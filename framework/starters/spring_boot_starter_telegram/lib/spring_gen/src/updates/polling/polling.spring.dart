@@ -47,8 +47,11 @@ class _$LongPollingConfigurationConfiguration
     final _$args = <Object?>[client, properties, handler];
     this._$arguments[r'longPollingUpdateSource'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'longPollingUpdateSource')
-          as _i3.LongPollingUpdateSource);
+      return _i2
+          .BeanNotOfRequiredTypeException.cast<_i3.LongPollingUpdateSource>(
+        this._$beanFactory.getBeanByName(r'longPollingUpdateSource'),
+        r'longPollingUpdateSource',
+      );
     } finally {
       this._$arguments.remove(r'longPollingUpdateSource');
     }
@@ -83,8 +86,10 @@ class _$LongPollingConfigurationConfiguration
     final _$args = <Object?>[client, handler, dispatcher, source, properties];
     this._$arguments[r'telegramBotRunner'] = _$args;
     try {
-      return (this._$beanFactory.getBeanByName(r'telegramBotRunner')
-          as _i7.TelegramBotRunner);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i7.TelegramBotRunner>(
+        this._$beanFactory.getBeanByName(r'telegramBotRunner'),
+        r'telegramBotRunner',
+      );
     } finally {
       this._$arguments.remove(r'telegramBotRunner');
     }

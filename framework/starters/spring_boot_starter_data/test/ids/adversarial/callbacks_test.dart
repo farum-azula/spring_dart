@@ -4,6 +4,8 @@
 // write undone), a callback that returns another type, the instance each
 // event carries, callbacks that write other aggregates, the auditing as a
 // callback, and the delete callback's id.
+import 'dart:async';
+
 import 'package:spring_boot_starter_data/spring_boot_starter_data.dart';
 import 'package:spring_boot_starter_test/spring_boot_starter_test.dart';
 import 'package:test/test.dart';
@@ -44,6 +46,26 @@ final class _EveryConversionHere extends EveryConversion {
     seen.add('${aggregate.runtimeType}');
     return aggregate;
   }
+}
+
+/// The proxy of a callback bean with advice whose class is final: it is the
+/// callback interface, and not the class the build read.
+final class _SpecialBooksProxy
+    with AdvisedWrapper
+    implements BeforeSaveCallback<SpecialBook> {
+  _SpecialBooksProxy(this._target);
+
+  final SpecialBooksOnly _target;
+
+  @override
+  ProxyInvoker get aopInvoker => throw UnsupportedError('no advice here');
+
+  @override
+  SpecialBooksOnly get aopTarget => _target;
+
+  @override
+  FutureOr<SpecialBook> onBeforeSave(SpecialBook aggregate) =>
+      _target.onBeforeSave(aggregate);
 }
 
 final class _Boom implements Exception {
@@ -105,6 +127,16 @@ void main() {
         await app.authors.save(Author(name: 'Herbert'));
         expect(every.seen, ['Book', 'Author']);
       }, runner: _with([every]));
+    });
+
+    test('a callback behind a proxy of its interfaces only has the entity '
+        'type of its class', () async {
+      final special = SpecialBooksOnly();
+      await withExample((app) async {
+        await app.books.save(Book(title: 'Dune', year: 1965));
+        await app.books.save(SpecialBook());
+        expect(special.seen, ['special']);
+      }, runner: _with([_SpecialBooksProxy(special)]));
     });
 
     test('a callback class whose entity type the build did not read is '

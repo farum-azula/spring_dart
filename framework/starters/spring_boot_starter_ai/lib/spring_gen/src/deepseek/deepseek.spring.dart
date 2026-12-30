@@ -216,8 +216,10 @@ class _$DeepSeekConfigurationConfiguration extends _i7.DeepSeekConfiguration {
       this._$arguments[r'deepSeekChatModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'deepSeekChatModel')
-          as _i14.DeepSeekChatModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i14.DeepSeekChatModel>(
+        this._$beanFactory.getBeanByName(r'deepSeekChatModel'),
+        r'deepSeekChatModel',
+      );
     } finally {
       this._$arguments.remove(r'deepSeekChatModel');
     }

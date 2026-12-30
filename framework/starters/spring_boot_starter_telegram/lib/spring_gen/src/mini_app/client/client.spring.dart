@@ -239,8 +239,10 @@ class _$TelegramMiniAppClientConfigurationConfiguration
       this._$arguments[r'miniAppServiceGroups'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'miniAppServiceGroups')
-          as _i11.MiniAppServiceGroups);
+      return _i2.BeanNotOfRequiredTypeException.cast<_i11.MiniAppServiceGroups>(
+        this._$beanFactory.getBeanByName(r'miniAppServiceGroups'),
+        r'miniAppServiceGroups',
+      );
     } finally {
       this._$arguments.remove(r'miniAppServiceGroups');
     }

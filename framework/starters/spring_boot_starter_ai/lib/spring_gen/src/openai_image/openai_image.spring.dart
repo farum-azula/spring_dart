@@ -218,8 +218,10 @@ class _$OpenAiImageConfigurationConfiguration
       this._$arguments[r'openAiImageModel'] = _$args;
     }
     try {
-      return (this._$beanFactory.getBeanByName(r'openAiImageModel')
-          as _i14.OpenAiImageModel);
+      return _i1.BeanNotOfRequiredTypeException.cast<_i14.OpenAiImageModel>(
+        this._$beanFactory.getBeanByName(r'openAiImageModel'),
+        r'openAiImageModel',
+      );
     } finally {
       this._$arguments.remove(r'openAiImageModel');
     }

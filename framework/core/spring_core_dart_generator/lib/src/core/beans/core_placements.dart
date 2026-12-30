@@ -144,13 +144,13 @@ final class _ValidatedPlacement extends AnnotationPlacement {
   // On a method it only names the groups of a validated class, and on a
   // `@ConfigurationProperties` class it checks the bound values, not calls.
   @override
-  bool advisesMethod(
+  bool advisesMember(
     DartObject annotation,
-    MethodElement method, {
+    ExecutableElement member, {
     required bool onClass,
   }) =>
       onClass &&
-      switch (method.enclosingElement) {
+      switch (member.enclosingElement) {
         final InterfaceElement owner =>
           !_configurationProperties.hasAnnotationOf(owner),
         _ => false,

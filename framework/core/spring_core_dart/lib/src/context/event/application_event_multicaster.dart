@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:spring_core_dart/src/context/background_work_tracker.dart';
 import 'package:spring_core_dart/src/context/event/application_listener.dart';
+import 'package:spring_core_dart/src/context/event/listener_call.dart';
 import 'package:spring_core_dart/src/context/task_executor.dart';
 import 'package:spring_core_dart/src/core/order.dart';
 
@@ -176,11 +177,11 @@ class SimpleApplicationEventMulticaster implements ApplicationEventMulticaster {
   void invokeListener(GenericApplicationListener listener, Object event) {
     final handler = errorHandler;
     if (handler == null) {
-      _track(listener.onApplicationEvent(event));
+      _track(callListener(listener, event));
       return;
     }
     try {
-      _track(listener.onApplicationEvent(event));
+      _track(callListener(listener, event));
     } on Object catch (error, stackTrace) {
       handler(error, stackTrace);
     }
