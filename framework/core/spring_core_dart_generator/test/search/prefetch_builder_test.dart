@@ -8,6 +8,8 @@ import 'package:spring_core_dart_generator/src/search/prefetch_builder.dart';
 import 'package:spring_core_dart_generator/src/search/search_index_builder.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
+
 final class _Memory implements SearchIndexOutput {
   _Memory([Map<String, String>? files]) : files = files ?? {};
 
@@ -37,13 +39,13 @@ Map<String, Object> _sources(String config, {String? pubspec}) => {
 
 Future<List<String>> _build(_Memory output, Map<String, Object> sources) async {
   final logs = <String>[];
-  final readerWriter = TestReaderWriter(rootPackage: 'pkg');
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources(flattenOutput: false);
   await testBuilder(
     PrefetchBuilder(output: output),
     sources,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     onLog: (record) => logs.add(record.message),
   );
   return logs;

@@ -10,6 +10,7 @@ import 'package:spring_core_dart_generator/src/test/test_builder.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _app = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -856,7 +857,7 @@ class Inner {
 abstract class Clock {}
 ''';
     final source = await _generated(testClass);
-    final errors = await resolveSources<List<String>>(
+    final errors = await resolvePackageSources<List<String>>(
       {
         'pkg|bin/spring_gen/app.spring.dart': _appSpring,
         'pkg|test/shop_test.dart':
@@ -881,9 +882,7 @@ abstract class Clock {}
         }
         return messages;
       },
-      rootPackage: 'pkg',
       resolverFor: 'pkg|test/spring_gen/shop.test.spring.dart',
-      readAllSourcesFromFilesystem: true,
     );
     expect(errors, isEmpty, reason: source);
   });

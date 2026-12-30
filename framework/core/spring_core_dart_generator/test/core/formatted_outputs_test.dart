@@ -18,6 +18,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:spring_core_dart_generator/src/test/test_builder.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
 import '../support/spring_builder.dart';
 
 // An application with a file of every kind: a module with descriptions
@@ -102,16 +103,13 @@ Future<Map<String, String>> _outputs(
   Map<String, String> sources, {
   LanguageVersion? version,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     builder,
     {for (final MapEntry(:key, :value) in sources.entries) 'pkg|$key': value},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(await _packageConfig(version)),
     packageConfig: await _packageConfig(version),
     flattenOutput: true,
   );

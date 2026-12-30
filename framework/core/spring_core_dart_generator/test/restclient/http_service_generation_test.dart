@@ -10,6 +10,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/introspection_needs.dart';
+import '../support/package_sources.dart';
 import '../support/spring_builder.dart';
 
 const _imports = '''
@@ -172,11 +173,7 @@ Future<TestBuilderResult> _build(String source) => buildPackage({
 // The build of [main] as an application's entry point (`bin/main.dart`),
 // with [config] as its `application.yml`.
 Future<TestBuilderResult> _application(String main, {String? config}) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -186,6 +183,7 @@ Future<TestBuilderResult> _application(String main, {String? config}) async {
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }

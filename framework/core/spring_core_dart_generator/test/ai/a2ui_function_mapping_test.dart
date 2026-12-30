@@ -13,6 +13,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _starter = 'spring_boot_starter_ai';
 
@@ -90,11 +91,7 @@ Future<PackageConfig> _packageConfig() async {
 }
 
 Future<TestBuilderResult> _build(String beans) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   // The isolate's sources include the real AI starter (its generated files
   // among them): the stubs stand for it.
   readerWriter.testing.assets
@@ -110,6 +107,7 @@ Future<TestBuilderResult> _build(String beans) async {
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(await _packageConfig()),
     packageConfig: await _packageConfig(),
     flattenOutput: true,
   );

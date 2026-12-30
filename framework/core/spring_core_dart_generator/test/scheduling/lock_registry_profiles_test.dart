@@ -16,6 +16,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/real_sources.dart';
 
 const _main = '''
@@ -43,12 +44,9 @@ spring:
 /// The generated application of `pkg`, its configuration files [config]
 /// (by path below lib/resources/), without whitespace.
 Future<String> _application(Map<String, String> config) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
+  final readerWriter = await packageSources();
   await loadRealPubspecs(readerWriter);
-  final own = await loadRealSources(readerWriter, {
+  final own = replaceSources(readerWriter, {
     'pkg|pubspec.yaml': _pubspec,
     'pkg|bin/main.dart': _main,
     for (final MapEntry(key: path, value: text) in config.entries)
@@ -59,6 +57,7 @@ Future<String> _application(Map<String, String> config) async {
     own,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);

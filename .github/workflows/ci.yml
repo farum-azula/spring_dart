@@ -6,7 +6,9 @@ name: CI
 # its slowest job (not the sum of every step): static checks, generated
 # code, the starters' applications, the unit tests in four parts, the
 # integration tests (real sockets and processes), the data starter on a
-# PostgreSQL service, node/examples, Flutter.
+# PostgreSQL service, node/examples, and Flutter in four jobs: the
+# starters, the applications, the generated code, the starters' own
+# applications.
 # A change of the editor extensions alone runs extensions.yml instead.
 on:
   push:
@@ -335,8 +337,8 @@ jobs:
   # file), from each package directory and from the workspace root (IDEs
   # run tests from there), without the integration tests; of the generator,
   # the tests of the parts the change touched. tool/test_all.dart deals the
-  # runs (both passes, the generator's shards) to four parts of about the
-  # same weight, one per machine.
+  # runs (both passes, the generator's test files) to four parts of about
+  # the same weight, one per machine.
   test:
     name: Tests (part ${{ matrix.part }}/4)
     needs: changes
@@ -798,50 +800,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Flutter SDK (stable)
-        run: |
-          git clone https://github.com/flutter/flutter.git --branch stable --depth 1 "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-
-      - name: Install dependencies
-        run: |
-          flutter --version
-          dart pub get
-          (cd framework/starters/spring_boot_starter_flutter && flutter pub get)
-          (cd framework/starters/spring_boot_starter_flutter_material && flutter pub get)
-          (cd framework/starters/spring_boot_starter_flutter_cupertino && flutter pub get)
-          (cd framework/starters/spring_boot_starter_flutter_security && flutter pub get)
-          (cd framework/starters/spring_boot_starter_flutter_navigation && flutter pub get)
-          (cd framework/starters/spring_boot_starter_flutter_scene && flutter pub get)
-          (cd framework/starters/spring_boot_starter_flutter_signals && flutter pub get)
-          (cd framework/starters/spring_boot_starter_flutter_ai && flutter pub get)
-          (cd tool/signals_checks && cp overrides.template.yaml pubspec_overrides.yaml && flutter pub get)
-          (cd example/flutter_guide && flutter pub get)
-          (cd example/themes/neon_ui && flutter pub get)
-          (cd example/themes/neon && flutter pub get)
-          (cd example/themes/material && flutter pub get)
-          (cd example/themes/cupertino && flutter pub get)
-          (cd example/static_site/app && flutter pub get)
-          (cd example/seo_site && flutter pub get)
-          (cd example/scene && flutter pub get)
-          (cd example/bloc && flutter pub get)
-          (cd example/supabase/app && flutter pub get)
-          (cd example/ai_chat && flutter pub get)
-          (cd example/telegram_notes_app && flutter pub get)
-          (cd example/debug_tour && flutter pub get)
+      - uses: ./.github/actions/flutter
 
       - name: Dependencies only from this repository and the Dart / Flutter teams
         run: dart run tool/check_dependencies.dart --flutter
-
-      - name: The Flutter starters compile to WebAssembly (flutter build web --wasm)
-        run: dart run tool/check_wasm.dart --flutter
-
-      # A Flutter app per Flutter starter, listing that starter alone
-      # (tool/check_app_dependencies.dart --flutter; the Dart starters'
-      # apps run in the `app-dependencies` job).
-      - name: Each Flutter starter is an application's only dependency
-        if: needs.changes.outputs.flutter_starter == 'true' || needs.changes.outputs.flutter_material == 'true' || needs.changes.outputs.flutter_cupertino == 'true' || needs.changes.outputs.flutter_navigation == 'true' || needs.changes.outputs.flutter_security == 'true' || needs.changes.outputs.flutter_ai == 'true'
-        run: dart run tool/check_app_dependencies.dart --flutter
 
       - name: No known vulnerabilities in the dependencies (Flutter packages)
         run: dart run tool/check_vulnerabilities.dart --flutter
@@ -861,14 +823,6 @@ jobs:
       # What pub.dev checks when the release publishes, on every push.
       - name: pub.dev accepts the Flutter packages (publish --dry-run)
         run: dart run tool/publish.dart --dry-run --flutter
-
-      - name: Generated code is up to date (Flutter guide, theme examples and packages)
-        run: |
-          for example in example/flutter_guide example/themes/neon_ui example/themes/neon example/themes/material example/themes/cupertino example/static_site/app example/seo_site example/scene example/bloc example/supabase/app example/ai_chat example/telegram_notes_app example/debug_tour framework/starters/spring_boot_starter_flutter framework/starters/spring_boot_starter_flutter_material framework/starters/spring_boot_starter_flutter_cupertino framework/starters/spring_boot_starter_flutter_security framework/starters/spring_boot_starter_flutter_navigation framework/starters/spring_boot_starter_flutter_scene framework/starters/spring_boot_starter_flutter_signals framework/starters/spring_boot_starter_flutter_ai tool/signals_checks; do
-            (cd $example && dart run build_runner build)
-            git diff --exit-code -- $example
-            test -z "$(git status --porcelain -- $example)"
-          done
 
       - name: Format (Flutter apps; the rest in the `quality` job)
         # Generated code is checked by the step above, not formatted here
@@ -1013,19 +967,44 @@ jobs:
           (cd framework/starters/spring_boot_starter_data && dart test -p chrome -c dart2js,dart2wasm test/sqlite/web)
           (cd tool/signals_checks && flutter build web --release --wasm)
 
+      # Generative UI: the catalog of component beans, the conversation over
+      # a scripted model, the view.
+      - name: Tests of spring_boot_starter_flutter_ai
+        if: needs.changes.outputs.flutter_ai == 'true'
+        working-directory: framework/starters/spring_boot_starter_flutter_ai
+        run: flutter test
+
+      # The editor against the Flutter apps with their real metadata: the
+      # Dart jobs skip them (no Flutter SDK, so no `flutter pub get`); here
+      # they are resolved, and a missing resolution fails.
+      - name: Language server against the Flutter apps
+        env:
+          REAL_APPS_REQUIRED: 'true'
+        run: dart test extensions/language_server/test/real_apps_test.dart
+
+  # The apps of the Flutter starters: the examples' tests, and what is built
+  # for the web.
+  flutter-apps:
+    name: Flutter applications
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/flutter
+
+      - name: The Flutter starters compile to WebAssembly (flutter build web --wasm)
+        run: dart run tool/check_wasm.dart --flutter
+
       # The showcase as an app, its scenes as placeholders. Its device
       # test (integration_test/, the scenes drawing) needs a GPU and is
       # run by hand: `flutter test integration_test -d macos`.
       - name: Tests of the scene showcase
         if: needs.changes.outputs.flutter_scene == 'true'
         working-directory: example/scene
-        run: flutter test
-
-      # Generative UI: the catalog of component beans, the conversation over
-      # a scripted model, the view.
-      - name: Tests of spring_boot_starter_flutter_ai
-        if: needs.changes.outputs.flutter_ai == 'true'
-        working-directory: framework/starters/spring_boot_starter_flutter_ai
         run: flutter test
 
       # The app over a scripted model; its live tests against a model server
@@ -1041,14 +1020,6 @@ jobs:
         if: needs.changes.outputs.bloc_showcase == 'true'
         working-directory: example/bloc
         run: flutter test
-
-      # The editor against the Flutter apps with their real metadata: the
-      # Dart jobs skip them (no Flutter SDK, so no `flutter pub get`); here
-      # they are resolved, and a missing resolution fails.
-      - name: Language server against the Flutter apps
-        env:
-          REAL_APPS_REQUIRED: 'true'
-        run: dart test extensions/language_server/test/real_apps_test.dart
 
       # The app's tests, the end-to-end ones (tag e2e) against the server
       # guide running here.
@@ -1158,6 +1129,55 @@ jobs:
           (cd example/static_site/app && flutter build web --release)
           cd example/static_site/server
           dart test --tags built-site
+
+  # As the `generated` job, for the packages outside the workspace.
+  flutter-generated:
+    name: Generated code is up to date (Flutter ${{ matrix.part }})
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: applications
+            directories: example/flutter_guide example/themes/neon_ui example/themes/neon example/themes/material example/themes/cupertino example/static_site/app example/seo_site example/scene example/bloc example/supabase/app example/ai_chat example/telegram_notes_app example/debug_tour
+          - part: packages
+            directories: framework/starters/spring_boot_starter_flutter framework/starters/spring_boot_starter_flutter_material framework/starters/spring_boot_starter_flutter_cupertino framework/starters/spring_boot_starter_flutter_security framework/starters/spring_boot_starter_flutter_navigation framework/starters/spring_boot_starter_flutter_scene framework/starters/spring_boot_starter_flutter_signals framework/starters/spring_boot_starter_flutter_ai tool/signals_checks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/flutter
+
+      - name: build_runner build changes nothing
+        env:
+          DIRECTORIES: ${{ matrix.directories }}
+        run: |
+          for directory in $DIRECTORIES; do
+            echo "::group::$directory"
+            (cd "$directory" && dart run build_runner build)
+            echo "::endgroup::"
+            git diff --exit-code -- "$directory"
+            test -z "$(git status --porcelain -- "$directory")"
+          done
+
+  # As the `app-dependencies` job: a Flutter app per Flutter starter, listing
+  # that starter alone.
+  flutter-app-dependencies:
+    name: Each Flutter starter is an application's only dependency
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true' && (needs.changes.outputs.flutter_starter == 'true' || needs.changes.outputs.flutter_material == 'true' || needs.changes.outputs.flutter_cupertino == 'true' || needs.changes.outputs.flutter_navigation == 'true' || needs.changes.outputs.flutter_security == 'true' || needs.changes.outputs.flutter_ai == 'true')
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/flutter
+
+      - run: dart run tool/check_app_dependencies.dart --flutter
 
   # The secret stores of Windows (DPAPI) and Linux (libsecret) against the
   # real systems (spring_boot_starter_flutter_security's

@@ -8,6 +8,7 @@ import 'package:spring_core_dart_generator/src/core/builder/spring_builder.dart'
 import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
 import '../support/real_sources.dart';
 
 const _scan = r'''
@@ -62,11 +63,8 @@ Future<TestBuilderResult> _build(String service) async {
       packageUriRoot: Uri.parse('file:///spring_boot_starter_cache/lib/'),
     ),
   ]);
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  final own = await loadRealSources(readerWriter, {
+  final readerWriter = await packageSources();
+  final own = replaceSources(readerWriter, {
     'pkg|lib/src/beans.dart': _scan,
     'pkg|lib/src/service.dart':
         '''
@@ -84,6 +82,7 @@ $service
     own,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
   );

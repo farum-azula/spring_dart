@@ -12,6 +12,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/starter_build_switches.dart';
 
 const _flutter = 'flutter';
@@ -61,11 +62,7 @@ Future<String> _output({String? config, Map<String, String>? modules}) async {
     stub(_flutter),
     stub(_starter),
   ]);
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -87,6 +84,7 @@ abstract class State<T extends Widget> {}
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
   );

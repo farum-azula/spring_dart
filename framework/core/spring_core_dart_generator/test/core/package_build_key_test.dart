@@ -16,6 +16,7 @@ import 'package:spring_core_dart_generator/src/core/builder/spring_builder.dart'
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -101,11 +102,7 @@ Future<(String, List<String>)> _module(
   PackageBuild? build, {
   Map<String, String> files = const {},
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final logs = <String>[];
   final result = await testBuilder(
     SpringBuilder(
@@ -120,6 +117,7 @@ Future<(String, List<String>)> _module(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
     onLog: (record) => logs.add(record.message),
   );

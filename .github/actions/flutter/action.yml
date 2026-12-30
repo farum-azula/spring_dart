@@ -1,0 +1,42 @@
+# The Flutter SDK (stable) and the dependencies of the workspace and of every
+# Flutter package outside it, for the Flutter jobs of ci.yml. The repository
+# is checked out before it.
+name: Flutter
+description: The Flutter SDK and the dependencies of the Flutter packages
+
+runs:
+  using: composite
+  steps:
+    - name: Flutter SDK (stable)
+      shell: bash
+      run: |
+        git clone https://github.com/flutter/flutter.git --branch stable --depth 1 "$RUNNER_TEMP/flutter"
+        echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        flutter --version
+        dart pub get
+        (cd framework/starters/spring_boot_starter_flutter && flutter pub get)
+        (cd framework/starters/spring_boot_starter_flutter_material && flutter pub get)
+        (cd framework/starters/spring_boot_starter_flutter_cupertino && flutter pub get)
+        (cd framework/starters/spring_boot_starter_flutter_security && flutter pub get)
+        (cd framework/starters/spring_boot_starter_flutter_navigation && flutter pub get)
+        (cd framework/starters/spring_boot_starter_flutter_scene && flutter pub get)
+        (cd framework/starters/spring_boot_starter_flutter_signals && flutter pub get)
+        (cd framework/starters/spring_boot_starter_flutter_ai && flutter pub get)
+        (cd tool/signals_checks && cp overrides.template.yaml pubspec_overrides.yaml && flutter pub get)
+        (cd example/flutter_guide && flutter pub get)
+        (cd example/themes/neon_ui && flutter pub get)
+        (cd example/themes/neon && flutter pub get)
+        (cd example/themes/material && flutter pub get)
+        (cd example/themes/cupertino && flutter pub get)
+        (cd example/static_site/app && flutter pub get)
+        (cd example/seo_site && flutter pub get)
+        (cd example/scene && flutter pub get)
+        (cd example/bloc && flutter pub get)
+        (cd example/supabase/app && flutter pub get)
+        (cd example/ai_chat && flutter pub get)
+        (cd example/telegram_notes_app && flutter pub get)
+        (cd example/debug_tour && flutter pub get)

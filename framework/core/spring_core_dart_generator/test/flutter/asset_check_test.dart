@@ -9,6 +9,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/package_directories.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -66,11 +67,7 @@ Future<TestBuilderResult> _build(
   bool library = false,
   PackageDirectories? packageDirectories,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(
       generations: packageGenerations,
@@ -85,6 +82,7 @@ Future<TestBuilderResult> _build(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }

@@ -415,10 +415,6 @@ const allowedPackages = {
     'nested) is allowed through it only. See docs/dependencies.md.',
     onlyIn: {'bloc_showcase'},
   ),
-  'node_preamble': AllowedPackage(
-    'Pulled by package:test (Dart team) for browser tests; it has no '
-    'publisher on pub.dev.',
-  ),
 };
 
 Future<void> main(List<String> args) async {

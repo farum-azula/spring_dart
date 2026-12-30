@@ -1,7 +1,8 @@
 // tool/test_all.dart runs the packages whose tests load a native library
 // alone: every `dart` process of the workspace rewrites the root's
-// native_assets.yaml with a temporary folder of its own. Run from the
-// workspace root, as the other tests of tool/ are.
+// native_assets.yaml with a temporary folder of its own. And it deals the
+// runs to the parts of CI. Run from the workspace root, as the other tests
+// of tool/ are.
 import 'package:test/test.dart';
 
 import '../test_all.dart';
@@ -15,6 +16,25 @@ void main() {
     );
     expect(alone, isNot(contains('spring_web_dart')));
     expect(alone, isNot(contains('example/server_guide')));
+  });
+
+  test('items are dealt once each, to parts of about the same weight', () {
+    final weights = {
+      for (var i = 0; i < 40; i++) 'file$i': 1 + (i * 37 % 11) / 4,
+    };
+    final parts = deal([...weights.keys], 4, (file) => weights[file]!);
+    expect(parts, hasLength(4));
+    expect(parts.expand((part) => part), unorderedEquals(weights.keys));
+    final loads = [
+      for (final part in parts)
+        part.fold<double>(0, (load, file) => load + weights[file]!),
+    ]..sort();
+    expect(loads.last - loads.first, lessThan(1));
+    expect(deal(['a', 'b'], 3, (_) => 1), [
+      ['a'],
+      ['b'],
+      isEmpty,
+    ]);
   });
 
   test('a run that failed on native_assets.yaml before any test is run '

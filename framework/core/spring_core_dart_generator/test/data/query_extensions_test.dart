@@ -27,6 +27,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/real_sources.dart';
 
 const _scan = r'''
@@ -76,12 +77,9 @@ Future<TestBuilderResult> _build(
   bool cache = false,
   String more = '',
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
+  final readerWriter = await packageSources();
   await loadRealPubspecs(readerWriter);
-  final own = await loadRealSources(readerWriter, {
+  final own = replaceSources(readerWriter, {
     'pkg|pubspec.yaml': _pubspec(security: security, cache: cache),
     'pkg|lib/src/beans.dart': _scan,
     'pkg|lib/src/notes.dart':
@@ -92,6 +90,7 @@ Future<TestBuilderResult> _build(
     own,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }
@@ -262,7 +261,7 @@ void main() {
     });
 
     test('the generated code compiles against the packages', () async {
-      final errors = await resolveSources<List<String>>(
+      final errors = await resolvePackageSources<List<String>>(
         {
           'pkg|pubspec.yaml': _pubspec(),
           'pkg|lib/src/beans.dart': _scan,
@@ -281,9 +280,7 @@ void main() {
                 if (diagnostic.severity == Severity.error) diagnostic.message,
           ];
         },
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(errors, isEmpty);
     });

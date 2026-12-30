@@ -16,6 +16,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -214,16 +215,13 @@ Future<TestBuilderResult> _build(String beans) => _buildSources({
 
 /// Builds [sources] next to the stubs.
 Future<TestBuilderResult> _buildSources(Map<String, Object> sources) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {...sources, ..._stubs},
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(await _packageConfig()),
     packageConfig: await _packageConfig(),
     flattenOutput: true,
   );
@@ -243,7 +241,7 @@ Future<String> _generate(String beans) async {
   expect(result.errors, isEmpty);
   const path = 'lib/spring_gen/src/beans.spring.dart';
   final output = moduleText(result, AssetId('pkg', path));
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {
       'pkg|lib/src/beans.dart': _scan,
       'pkg|lib/src/app.dart': '$_header$beans',
@@ -259,10 +257,8 @@ Future<String> _generate(String beans) async {
             if (diagnostic.severity == Severity.error) diagnostic.message,
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|$path',
     packageConfig: await _packageConfig(),
-    readAllSourcesFromFilesystem: true,
   );
   expect(errors, isEmpty, reason: output);
   return _normalize(output);
@@ -625,11 +621,7 @@ class Basket {}
 
   test('@SpringBootApplication: getters after the run and reload functions, '
       'bindings named after the application module', () async {
-    final readerWriter = TestReaderWriter(
-      rootPackage: 'pkg',
-      flattenOutput: true,
-    );
-    await readerWriter.testing.loadIsolateSources();
+    final readerWriter = await packageSources();
     final result = await testBuilder(
       SpringBuilder(generations: packageGenerations),
       {
@@ -657,6 +649,7 @@ class Badge extends SpringStatelessWidget<(Basket,)> {
       },
       rootPackage: 'pkg',
       readerWriter: readerWriter,
+      resolvers: packageResolvers(await _packageConfig()),
       packageConfig: await _packageConfig(),
       flattenOutput: true,
     );

@@ -16,6 +16,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/package_directories.dart';
+import '../support/package_sources.dart';
 
 ({String? code, KeysDiagnostics diagnostics}) _theme(String yaml) {
   final diagnostics = KeysDiagnostics();
@@ -879,11 +880,7 @@ spring.flutter.theme.tokens.a.x: $nope.y
           'name: app\ndependencies:\n  spring_boot_starter_flutter: any\n',
       String output = 'lib/spring_gen/main.spring.dart',
     }) async {
-      final readerWriter = TestReaderWriter(
-        rootPackage: 'app',
-        flattenOutput: true,
-      );
-      await readerWriter.testing.loadIsolateSources();
+      final readerWriter = await packageSources(rootPackage: 'app');
       final result = await testBuilder(
         SpringBuilder(generations: packageGenerations),
         {
@@ -892,6 +889,7 @@ spring.flutter.theme.tokens.a.x: $nope.y
         },
         rootPackage: 'app',
         readerWriter: readerWriter,
+        resolvers: packageResolvers(),
         flattenOutput: true,
       );
       expect(result.errors, isEmpty);

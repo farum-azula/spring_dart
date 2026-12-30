@@ -17,6 +17,8 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:spring_core_dart_generator/src/test/test_builder.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
+
 const _app = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
 
@@ -440,11 +442,7 @@ Future<String> _runGenerated(
   Map<String, String> sources,
   String testFile,
 ) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilders(
     [SpringBuilder(generations: packageGenerations), SpringTestBuilder()],
     {
@@ -452,6 +450,7 @@ Future<String> _runGenerated(
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);

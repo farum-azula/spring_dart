@@ -10,6 +10,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -22,11 +23,7 @@ final BeanModule pkgBeans = $pkgBeans;
 const _header = "import 'package:spring_core_dart/spring_core_dart.dart';\n";
 
 Future<TestBuilderResult> _build(String models) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -35,6 +32,7 @@ Future<TestBuilderResult> _build(String models) async {
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }
@@ -44,7 +42,7 @@ Future<(String, List<String>)> _generate(String models) async {
   final result = await _build(models);
   expect(result.errors, isEmpty);
   final output = moduleText(result);
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {
       'pkg|lib/src/beans.dart': _scan,
       'pkg|lib/src/models.dart': '$_header$models',
@@ -61,9 +59,7 @@ Future<(String, List<String>)> _generate(String models) async {
             if (diagnostic.severity == Severity.error) diagnostic.message,
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-    readAllSourcesFromFilesystem: true,
   );
   return (_normalize(moduleText(result)), errors);
 }

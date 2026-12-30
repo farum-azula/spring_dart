@@ -12,6 +12,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _scan = r'''
 import 'package:spring_core_dart/spring_core_dart.dart';
@@ -80,16 +81,13 @@ Map<String, Object> get _sources => {
 };
 
 Future<TestBuilderResult> _build() async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     _sources,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(),
     flattenOutput: true,
   );
 }
@@ -212,7 +210,7 @@ class _$AuthorRepositoryImpl extends SimpleRepository<Author, String>
   });
 
   test('the generated code compiles', () async {
-    final errors = await resolveSources<List<String>>(
+    final errors = await resolvePackageSources<List<String>>(
       {
         for (final MapEntry(:key, :value) in _sources.entries)
           key: value as String,
@@ -229,9 +227,7 @@ class _$AuthorRepositoryImpl extends SimpleRepository<Author, String>
               if (diagnostic.severity == Severity.error) diagnostic.message,
         ];
       },
-      rootPackage: 'pkg',
       resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-      readAllSourcesFromFilesystem: true,
     );
     expect(errors, isEmpty);
   });

@@ -15,6 +15,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 import '../support/repository_packages.dart';
 
 const _module = 'springBootStarterFlutterDebugNetworkAutoConfiguration';
@@ -76,11 +77,7 @@ Future<String> _output({String? config}) async {
       packageUriRoot: Uri.parse('file:///neon_network/lib/'),
     ),
   ]);
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     {
@@ -96,6 +93,7 @@ final BeanModule $_module = BeanModule('$_module', []);
     },
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
   );

@@ -20,6 +20,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import '../support/module_files.dart';
+import '../support/package_sources.dart';
 
 const _main = '''
 import 'package:spring_boot_dart/spring_boot_dart.dart';
@@ -173,16 +174,13 @@ Future<TestBuilderResult> _build(
   String? config,
   String? yaml,
 }) async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  await readerWriter.testing.loadIsolateSources();
+  final readerWriter = await packageSources();
   return await testBuilder(
     SpringBuilder(generations: packageGenerations),
     _sources(beans, config, yaml),
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(await _packageConfig()),
     packageConfig: await _packageConfig(),
     flattenOutput: true,
   );
@@ -207,7 +205,7 @@ Future<({String module, String debug})> _generate({
   expect(result.errors, isEmpty);
   final text = moduleText(result, AssetId('pkg', _module));
   final files = moduleSources(text);
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {..._sources(beans, config, yaml), ...files},
     (resolver) async {
       final library = await resolver.libraryFor(AssetId('pkg', _module));
@@ -218,10 +216,8 @@ Future<({String module, String debug})> _generate({
             if (diagnostic.severity == Severity.error) diagnostic.message,
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|$_module',
     packageConfig: await _packageConfig(),
-    readAllSourcesFromFilesystem: true,
   );
   expect(errors, isEmpty, reason: text);
   return (

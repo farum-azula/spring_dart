@@ -13,7 +13,6 @@ import 'dart:isolate';
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
-import 'package:build_test/build_test.dart';
 import 'package:code_builder/code_builder.dart'
     show DartEmitter, Expression, literalNum, refer;
 import 'package:dart_style/dart_style.dart';
@@ -22,6 +21,7 @@ import 'package:spring_core_dart/spring_core_dart.dart'
 import 'package:spring_core_dart_generator/src/core/spel/spel_compiler.dart';
 import 'package:test/test.dart';
 
+import '../support/package_sources.dart';
 import '../support/spel_fixture.dart' as fixture;
 
 // Every variable of the fixture, and the scopes the expressions compile in.
@@ -1075,7 +1075,7 @@ Future<Map<String, _Result>> _compileAll() async {
       (_environmentOnly, expression),
     for (final (expression, _, _) in _differences) (_full, expression),
   };
-  return await resolveSources<Map<String, _Result>>(
+  return await resolvePackageSources<Map<String, _Result>>(
     {'pkg|lib/fixture.dart': source},
     (resolver) async {
       final library = await resolver.libraryFor(
@@ -1100,9 +1100,7 @@ Future<Map<String, _Result>> _compileAll() async {
       }
       return results;
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|lib/fixture.dart',
-    readAllSourcesFromFilesystem: true,
   );
 }
 
@@ -1283,7 +1281,7 @@ void main() {
       final source = File(
         '$packageRoot/test/support/spel_fixture.dart',
       ).readAsStringSync();
-      final positions = await resolveSources<List<int>>(
+      final positions = await resolvePackageSources<List<int>>(
         {'pkg|lib/fixture.dart': source},
         (resolver) async {
           final library = await resolver.libraryFor(
@@ -1302,9 +1300,7 @@ void main() {
               ) as SpelInvalid).problems.first.position,
           ];
         },
-        rootPackage: 'pkg',
         resolverFor: 'pkg|lib/fixture.dart',
-        readAllSourcesFromFilesystem: true,
       );
       expect(positions, [6, 0, 10]);
     });

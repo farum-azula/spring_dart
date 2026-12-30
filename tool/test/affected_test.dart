@@ -397,6 +397,15 @@ targets:
       );
     });
 
+    test('a workflow, or an action of its jobs, reaches everything', () {
+      for (final path in [
+        '.github/workflows/ci.yml',
+        '.github/actions/flutter/action.yml',
+      ]) {
+        expect(affected(path), packages.toSet(), reason: path);
+      }
+    });
+
     test("the starters' applications are checked when the family changes", () {
       expect(
         familyAffected(

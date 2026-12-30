@@ -18,6 +18,7 @@ import 'package:spring_core_dart_generator/src/packages.dart';
 import 'package:test/test.dart';
 
 import 'module_files.dart';
+import 'package_sources.dart';
 import 'real_sources.dart';
 
 const _scan = r'''
@@ -567,22 +568,20 @@ Future<(String, List<String>)> generateNeeds(String models) async {
     'pkg|lib/src/models.dart': '$_imports\n$models',
     ..._fakes,
   };
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'pkg',
-    flattenOutput: true,
-  );
-  final own = await loadRealSources(readerWriter, sources);
+  final readerWriter = await packageSources();
+  final own = replaceSources(readerWriter, sources);
   final result = await testBuilder(
     SpringBuilder(generations: packageGenerations),
     own,
     rootPackage: 'pkg',
     readerWriter: readerWriter,
+    resolvers: packageResolvers(packageConfig),
     packageConfig: packageConfig,
     flattenOutput: true,
   );
   expect(result.errors, isEmpty);
   final output = moduleText(result);
-  final errors = await resolveSources<List<String>>(
+  final errors = await resolvePackageSources<List<String>>(
     {
       ...sources,
       ...moduleSources(output),
@@ -598,9 +597,7 @@ Future<(String, List<String>)> generateNeeds(String models) async {
             if (diagnostic.severity == Severity.error) diagnostic.message,
       ];
     },
-    rootPackage: 'pkg',
     resolverFor: 'pkg|lib/spring_gen/src/beans.spring.dart',
-    readAllSourcesFromFilesystem: true,
   );
   return (_normalize(moduleText(result)), errors);
 }
