@@ -1,3 +1,9 @@
+## Unreleased
+
+- **Added:** the failed start of an application whose SQLite database is open in another tab, or whose browser keeps no data for the site, has words for the person at the screen (`MessageSourceResolvable`, the messages `sqlite.web.in-use` and `sqlite.web.storage-refused`): a release build of a Flutter application shows them.
+- **Changed:** `SqlError` is a `NestedException`, so code that follows causes (`NestedExceptionUtils`, the `includes` and `excludes` of a retry) sees the driver's exception behind it.
+- **Fixed:** an entity callback class whose advice makes it only its interfaces outside the container keeps its entity type. The first save was refused with "has no known entity type".
+
 ## 0.12.7
 
 - No changes of its own; released with the family version 0.12.7.

@@ -45,6 +45,11 @@ void main() {
     }
   }
 
+  // What a start that fails has to say to the person at the screen.
+  String? messageOf(Object error) => NestedExceptionUtils.causeChain(
+    error,
+  ).whereType<MessageSourceResolvable>().firstOrNull?.defaultMessage;
+
   // The report of a start that fails.
   Future<FailureAnalysis> report(
     String name, {
@@ -117,6 +122,35 @@ void main() {
       ),
     );
   });
+
+  test('a start while another tab has the database tells the person to close '
+      'it, and nothing about the database', () async {
+    final name = newName();
+    final other = await WebPage.current.lock('sqlite:$name', Duration.zero);
+    final error = await failureOf(
+      () => running(name, (context) async => null),
+    );
+    await other!.release();
+    expect(
+      messageOf(error),
+      'This application is already open in another tab or window. Close it '
+      'there, then reload this page.',
+    );
+  });
+
+  test(
+    'a start the person can do nothing about has no words for them',
+    () async {
+      final error = await failureOf(
+        () => running(
+          newName(),
+          (context) async => null,
+          arguments: ['--spring.datasource.sqlite.web.module=missing.wasm'],
+        ),
+      );
+      expect(messageOf(error), isNull);
+    },
+  );
 
   test('a start while another tab has the database says so', () async {
     final name = newName();

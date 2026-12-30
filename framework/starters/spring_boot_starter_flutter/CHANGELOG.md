@@ -1,3 +1,8 @@
+## Unreleased
+
+- **Added:** the default failure screen of a release build shows what the person can do about a failed start when the error, or a cause of it, is a `MessageSourceResolvable`: the second tab of an application with a SQLite database asks to close the first. The text comes from `messages.properties` in the language of the device, else it is the default message. Before, the screen said only that the start failed.
+- **Fixed:** coloring a block of code took time with the square of its length when its words are plain: 200,000 characters of them took about 1 s, and now take 0.1 s.
+
 ## 0.12.7
 
 - **Added:** the look of a Markdown table: `styles.table` takes `rule`, `border` and `border-width` (the frame), `padding`, `header`, `header-text` and `header-overhang` (a header wider than the table). A bean `MarkdownTableHeaderShape` gives the header a shape. Without them tables look as before.

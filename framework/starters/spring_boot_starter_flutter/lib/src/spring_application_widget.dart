@@ -22,6 +22,7 @@ import 'package:spring_boot_starter_flutter/src/spring_app.dart';
 import 'package:spring_boot_starter_flutter/src/spring_scope.dart';
 import 'package:spring_boot_starter_flutter/src/spring_widgets.dart';
 import 'package:spring_boot_starter_flutter/src/sqlite_directories.dart';
+import 'package:spring_boot_starter_flutter/src/start_failure_screen.dart';
 import 'package:spring_boot_starter_flutter/src/theme/spring_theme_data.dart';
 import 'package:spring_boot_starter_flutter/src/theme/spring_themes.dart';
 import 'package:spring_boot_starter_flutter/src/theme/theme_design.dart';
@@ -148,8 +149,24 @@ class SpringApplicationWidget extends StatefulWidget {
   final WidgetBuilder? splash;
 
   /// Builds what is shown when the start (or a restart after a hot reload)
-  /// fails, from the error. By default a plain screen shows the error (in
-  /// release builds only a short note). The failure is logged either way.
+  /// fails, from the error. By default a plain screen shows the error; in a
+  /// release build a short note, followed by what the person can do about it
+  /// when the error, or a cause of it ([NestedException]), is a
+  /// [MessageSourceResolvable]: a database another tab of the browser has
+  /// says to close that tab. Implement it in an exception of your own whose
+  /// text is for the person; `messages.properties` translates it under its
+  /// code. A screen of your own finds the text the same way:
+  ///
+  /// ```dart
+  /// failure: (context, error) => ErrorScreen(
+  ///   NestedExceptionUtils.causeChain(error)
+  ///       .whereType<MessageSourceResolvable>()
+  ///       .firstOrNull
+  ///       ?.defaultMessage,
+  /// ),
+  /// ```
+  ///
+  /// The failure is logged either way.
   final Widget Function(BuildContext context, Object error)? failure;
 
   /// Command-line arguments, read as properties (`--name=value`), for
@@ -174,6 +191,7 @@ class SpringApplicationWidget extends StatefulWidget {
 class _SpringApplicationWidgetState extends State<SpringApplicationWidget> {
   ConfigurableApplicationContext? _context;
   Object? _error;
+  String? _failureMessage;
   late final AppLifecycleListener _lifecycle;
   bool _paused = false;
   Future<void> _lifecycleWork = Future.value();
@@ -419,8 +437,17 @@ class _SpringApplicationWidgetState extends State<SpringApplicationWidget> {
         (dark ? 'dark' : 'light');
   }
 
+  // While the failed context can still give its messages.
+  void _startFailed(ApplicationFailedEvent event) {
+    _failureMessage = StartFailureScreen.messageOf(
+      event.exception,
+      event.applicationContext,
+    );
+  }
+
   Future<void> _start() async {
     ConfigurableApplicationContext? started;
+    _failureMessage = null;
     try {
       // `asset:` resources: exists() needs the asset manifest.
       await AssetProtocolResolver.loadRootManifest();
@@ -441,9 +468,9 @@ class _SpringApplicationWidgetState extends State<SpringApplicationWidget> {
           _environmentPrepared,
         );
       }
-      application.addListener<ApplicationContextInitializedEvent>(
-        _contextInitialized,
-      );
+      application
+        ..addListener<ApplicationContextInitializedEvent>(_contextInitialized)
+        ..addListener<ApplicationFailedEvent>(_startFailed);
       final context = started = await application.runAsync(
         widget.args,
         systemEnvironment: _scanOsEnvironment(application) ? null : const {},
@@ -757,7 +784,11 @@ class _SpringApplicationWidgetState extends State<SpringApplicationWidget> {
   Widget build(BuildContext context) {
     final error = _error;
     if (error != null) {
-      return widget.failure?.call(context, error) ?? _Failure(error);
+      return widget.failure?.call(context, error) ??
+          StartFailureScreen(
+            error,
+            message: _failureMessage ?? StartFailureScreen.messageOf(error),
+          );
     }
     final running = _context;
     final themed = widget.splash == null ? _splashTheme : null;
@@ -819,33 +850,4 @@ class _SpringApplicationWidgetState extends State<SpringApplicationWidget> {
       ),
     );
   }
-}
-
-/// The default failure screen: the error in debug builds, a short note in
-/// release builds (the details are in the log).
-class _Failure extends StatelessWidget {
-  const _Failure(this.error);
-
-  final Object error;
-
-  @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: ColoredBox(
-      color: const Color(0xFFFFFFFF),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: SingleChildScrollView(
-            child: Text(
-              kReleaseMode
-                  ? 'The application failed to start.'
-                  : 'The application failed to start:\n\n$error',
-              style: const TextStyle(color: Color(0xFF000000), fontSize: 14),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }
