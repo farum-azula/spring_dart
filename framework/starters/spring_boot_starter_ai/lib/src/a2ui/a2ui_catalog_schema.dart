@@ -1237,7 +1237,9 @@ final class A2uiCatalogSchema {
             final parameter? when _isBinding(introspection, parameter) => {
               ...CommonSchemasV1.dataBinding.value,
               'description': [
-                ?(property! as Map<String, Object?>)['description'],
+                if ((property! as Map<String, Object?>)['description']
+                    case final String description)
+                  _sentence(description),
                 'A data binding: the user changes it.',
               ].join(' '),
             },
@@ -1263,12 +1265,21 @@ final class A2uiCatalogSchema {
     final contextProperties =
         (context['properties'] as Map<String, Object?>?) ?? const {};
     final description = property['description'] as String?;
-    final event =
-        'The action $name: an event of that name, with a context of these '
-        'properties.';
+    final required = {...?context['required'] as List<Object?>?};
+    final taken = [
+      for (final property in contextProperties.keys)
+        '$property${required.contains(property) ? '' : ' (optional)'}',
+    ];
+    final takes = taken.isEmpty
+        ? 'without a context'
+        : 'whose context takes ${taken.join(', ')}';
+    final event = 'The action $name: an event of that name, $takes.';
     return {
       'type': 'object',
-      'description': [?description, event].join(' '),
+      'description': [
+        if (description != null) _sentence(description),
+        event,
+      ].join(' '),
       'properties': {
         'event': {
           'type': 'object',
@@ -1293,6 +1304,11 @@ final class A2uiCatalogSchema {
       'additionalProperties': false,
     };
   }
+
+  static final _ended = RegExp(r'[.!?]\s*$');
+
+  static String _sentence(String text) =>
+      _ended.hasMatch(text) ? text : '$text.';
 
   // A shared type of A2UI as the basic catalog names it, by reference: the
   // prompt of the Express format tells a child list and a component id from
